@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod app;
+pub mod automation;
 pub mod config;
 pub mod console;
 pub mod http;

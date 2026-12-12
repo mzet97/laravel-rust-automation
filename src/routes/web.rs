@@ -3,9 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, credential_rotations, credentials, dashboard, health, mfa,
-    organization_invitations, organization_members, organization_switches, organizations,
-    preferences, welcome,
+    audit_logs, auth, credential_rotations, credentials, dashboard, execution_cancellations,
+    health, mfa, organization_invitations, organization_members, organization_switches,
+    organizations, preferences, welcome, workflow_executions, workflow_publications, workflows,
 };
 use crate::http::middleware::throttle_mfa;
 
@@ -89,6 +89,27 @@ pub fn routes(route: &mut Router) {
         route.delete("/credentials/{credential_id}", credentials::destroy);
 
         route.get("/audit-logs", audit_logs::index);
+
+        route.get("/workflows", workflows::index);
+        route.post("/workflows", workflows::store);
+        route.get("/workflows/{workflow_id}", workflows::show);
+        route.put("/workflows/{workflow_id}", workflows::update);
+        route.delete("/workflows/{workflow_id}", workflows::destroy);
+        route.post(
+            "/workflows/{workflow_id}/publications",
+            workflow_publications::store,
+        );
+        route.post(
+            "/workflows/{workflow_id}/executions",
+            workflow_executions::store,
+        );
+
+        route.get("/executions", workflow_executions::index);
+        route.get("/executions/{execution_id}", workflow_executions::show);
+        route.post(
+            "/executions/{execution_id}/cancellations",
+            execution_cancellations::store,
+        );
 
         route.patch("/preferences/locale", preferences::update);
     });

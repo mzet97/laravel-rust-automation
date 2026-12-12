@@ -2,7 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{AuditLog, Credential, OrganizationMember, User};
+use crate::models::{AuditLog, Credential, OrganizationMember, User, Workflow, WorkflowExecution};
 use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
 
@@ -14,12 +14,18 @@ pub async fn show(
     let ctx = TenantContext::from_session(&user, &session).await?;
     let org_id = ctx.organization.id;
 
-    let (member_count, credential_count) = tokio::try_join!(
+    let (member_count, credential_count, workflow_count, execution_count) = tokio::try_join!(
         OrganizationMember::query()
             .filter(OrganizationMember::organization_id.eq(org_id))
             .count(),
         Credential::query()
             .filter(Credential::organization_id.eq(org_id) & Credential::revoked_at.is_null())
+            .count(),
+        Workflow::query()
+            .filter(Workflow::organization_id.eq(org_id))
+            .count(),
+        WorkflowExecution::query()
+            .filter(WorkflowExecution::organization_id.eq(org_id))
             .count(),
     )?;
 
@@ -40,8 +46,8 @@ pub async fn show(
             "stats" => json!({
                 "members": member_count,
                 "credentials": credential_count,
-                "workflows": 0,
-                "executions": 0,
+                "workflows": workflow_count,
+                "executions": execution_count,
             }),
             "recentAudit" => recent_audit,
         },

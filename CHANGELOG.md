@@ -4,6 +4,15 @@ All notable changes to **Laravel Rust Automation** are documented in this file.
 
 ## [Unreleased]
 
+### Added (M2 — Automation Runtime)
+- Added migration `000008` and domain models (`Workflow`, `WorkflowVersion`, `WorkflowExecution`, `NodeExecution`).
+- Implemented versioned declarative DAG schema (`v1`, JSON Schema contract) and strict backend DAG validator (`src/automation/graph/validator.rs`: Kahn topological sort, cycle rejection, complexity limits, port/node validation, expression validation, and tenant credential ownership check).
+- Implemented safe bounded declarative `ExpressionEngine` (`src/automation/expressions/mod.rs`, ADR-006) with hard byte/AST-depth/op-count/output limits and strict namespace allowlist.
+- Implemented DNS-pinned + `.no_proxy()` SSRF-safe outbound HTTP guard (`src/automation/security/ssrf.rs`) blocking loopback, private RFC1918/ULA, link-local/cloud metadata (`169.254.169.254`), CGNAT, IPv4-mapped IPv6 bypasses, and redirects by default.
+- Implemented `AutomationNode` trait, `NodeRegistry`, and 5 built-in nodes (`trigger.manual`, `data.set_fields`, `data.json_transform`, `logic.if`, `network.http_request`) plus `/api/v1/nodes` catalog endpoint.
+- Implemented native durable workflow `ExecuteAutomation` (`src/workflows/execute_automation.rs`) with immutable version pinning, deterministic replay, retries/backoff/timeouts, deterministic `workflow::current_step().key()` idempotency keys, branch skipping, and PostgreSQL persistence/recovery.
+- Added Workflows & Executions resource handlers, Inertia UI views, and M2 runtime/SSRF/recovery/isolation tests (`tests/automation_runtime.rs` — 32/32 workspace tests passing).
+
 ### Added (M1 — Platform Foundation)
 - Implemented native `laravel::auth` registration, login, logout, email verification (`MustVerifyEmail`), and anti-enumeration password reset flows.
 - Implemented mandatory TOTP MFA enrollment, atomic replay protection (`mfa_last_step`), SHA-256 hashed one-time recovery codes, IP + account MFA throttling, session regeneration (`session.regenerate()`), and security/no-store headers.

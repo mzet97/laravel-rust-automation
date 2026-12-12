@@ -55,6 +55,12 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                             <Link href="/dashboard" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.dashboard')}
                             </Link>
+                            <Link href="/workflows" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.workflows')}
+                            </Link>
+                            <Link href="/executions" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.executions')}
+                            </Link>
                             <Link href="/organizations" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.organizations')}
                             </Link>

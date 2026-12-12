@@ -1,6 +1,6 @@
 # ADR-006: Safe Bounded Declarative Expression Engine Strategy
 
-- **Status:** Proposed (to be finalized in M2 `specs/002-automation-runtime/`)
+- **Status:** Accepted (Implemented in M2 — `src/automation/expressions/mod.rs`)
 - **Date:** 2026-12-12
 - **Constitution Alignment:** Principles I, IV, IX, XI
 

@@ -35,7 +35,7 @@
 | Scheduler | `#[schedule::tasks]`, `workflow:recover`, `workflow:prune` | `IMPLEMENTED` | `src/console/mod.rs` |
 | Redis | `redis` Cargo feature | `OPTIONAL` | Enabled in `Cargo.toml`; Redis 7 in `compose.yaml` |
 | OpenTelemetry & Tracing | `opentelemetry` Cargo feature, `tracing` | `OPTIONAL` | Enabled in `Cargo.toml`; disabled by default in local dev |
-| HTTP Client | `laravel::http::client` | `PLANNED` | Wrapped by SSRF/DNS-pinned policy in M2 |
+| HTTP Client | `laravel::http::client::Client` + `configure_transport` (`.no_proxy()`, DNS pinning, no redirects) | `VERIFIED` | `src/automation/security/ssrf.rs`, `src/automation/runtime/nodes.rs`, `tests/automation_runtime.rs` |
 | File Storage (Local & S3) | `laravel::storage`, optional `s3` feature | `OPTIONAL` | Local disk default; S3 optional in later milestones |
 | Rate Limiting & Validation | `#[laravel::input]`, `Valid<T>`, `Throttle` (IP + account buckets) | `VERIFIED` | `src/http/middleware/mod.rs`, `src/routes/web.rs`, `tests/auth_and_mfa.rs` |
 
@@ -56,8 +56,8 @@ Required M0 verification for dynamic workflow interpretation (`ExecuteAutomation
 | Single-worker parallel steps | `laravel::task::try_join!(run.step(...), ...)` | `VERIFIED` | `tests/workflow_proof.rs` |
 | Distributed fan-out / fan-in | `queue::batch(jobs).finally(callback)` + `.claim(token)` + `run.wait_for` | `VERIFIED` | `tests/workflow_proof.rs` |
 | Cancellation | `workflow::cancel(run_id).reason(...)` | `VERIFIED` | `tests/workflow_proof.rs` — running step finishes, subsequent steps do not start |
-| Worker crash / restart recovery | Database store (`workflow_runs` leases + `workflow:recover` command) | `PLANNED` | Verified in-memory replay in M0; full PostgreSQL worker kill/restart chaos test required in M2 Gate |
+| Worker crash / restart recovery | Database store (`workflow_runs`/`workflow_steps` checkpoint + replay advance) | `VERIFIED` | `tests/automation_runtime.rs::end_to_end_http_retry_idempotency_branching_and_postgres_recovery` (real PostgreSQL 17 `WORKFLOW_STORE=database`) |
 | Context propagation (Tenant ID) | `laravel::context` captured on `start()` and restored on every advance | `VERIFIED` | `tests/workflow_proof.rs` |
-| Workflow versioning for dynamic DAGs | Framework resolves `#[workflow(name = "...")]`; dynamic graph versions stored in `workflow_versions` | `PLANNED` | `ExecuteAutomation` binds immutable `workflow_version_id` at start (ADR-003) |
+| Workflow versioning for dynamic DAGs | Immutable `workflow_versions` bound at `ExecuteAutomation` start; loaded inside recorded step `load:definition` | `VERIFIED` | `src/workflows/execute_automation.rs`, `tests/automation_runtime.rs` (ADR-003) |
 | External package workflow registration | `#[workflow]` uses `inventory` registration; packages can export `#[workflow]` types + `ServiceProvider` | `VERIFIED` | `tests/package_provider_proof.rs` |
 | Untrusted user code sandboxing | Not built into framework | `NOT_APPLICABLE` | Deferred to M8 (Wasmtime Component Model + OS isolation) |
