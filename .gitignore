@@ -1,0 +1,31 @@
+# Rust
+/target
+
+# Node and Vite
+/node_modules
+/.vite
+
+# Vite build output and dev server hot file
+/public/build
+/public/hot
+
+# Vite SSR bundle
+/bootstrap/ssr
+
+# Local environment
+.env
+/.cargo/config.local.toml
+
+# Storage runtime files
+/storage/app/private/*
+!/storage/app/private/.gitkeep
+/storage/app/public/*
+!/storage/app/public/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+
+# Test & build outputs
+/dist
+/test-results
+/playwright-report
+/sbom.json

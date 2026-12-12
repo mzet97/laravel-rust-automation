@@ -1,0 +1,13 @@
+.git
+.env
+target
+node_modules
+dist
+test-results
+playwright-report
+public/build
+public/hot
+bootstrap/ssr
+storage/logs/*
+storage/app/private/*
+storage/app/public/*

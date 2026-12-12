@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Laravel Rust Automation</title>
+        <meta name="description" content="Open-source (MIT) workflow automation, system integration, durable execution, and AI agent orchestration built on Laravel for Rust.">
+
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body class="bg-zinc-950 text-zinc-100 antialiased">
+        {{ inertia }}
+    </body>
+</html>
