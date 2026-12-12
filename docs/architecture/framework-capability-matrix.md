@@ -28,16 +28,16 @@
 | Database & forward-only migrations | `laravel::db::migrations!(fn migrations = ...)`, `&mut Transaction<'_>`, `database-postgres` | `VERIFIED` | `database/migrations/`, verified against PostgreSQL 17 |
 | ORM, Models & Factories | `#[model]`, `#[factory(T)]`, typed queries | `IMPLEMENTED` | `src/models/user.rs` |
 | Inertia + React + TS + Tailwind | `inertia` default feature, `vite-plus`, `@inertiajs/react` | `VERIFIED` | `resources/js/`, `npm run build` + `tests/health_and_api.rs` |
-| Authentication (session/request) | `auth.session::<model::Users<User>>()` | `PLANNED` | Wired in `src/app.rs`; full auth & mandatory MFA in M1 |
-| Authorization (Policies & Gates) | `#[policy]`, typed RBAC layer (`Role`/`Permission`) | `PLANNED` | M1 (`specs/001-platform-foundation/`) |
-| Encryption (`APP_KEY`) | `laravel::crypt` | `PLANNED` | M1 Credential Vault foundation |
+| Authentication (session/request) | `auth.session::<model::Users<User>>()` + `MustVerifyEmail` + `Passwords<User>` | `VERIFIED` | `src/http/handlers/auth.rs`, `tests/auth_and_mfa.rs` |
+| Authorization (Policies & Gates) | Exhaustive typed RBAC (`Role` / `Permission`) + `TenantContext::authorize` | `VERIFIED` | `src/support/authorization.rs`, `tests/tenant_isolation.rs` |
+| Encryption (`APP_KEY`) | `laravel::crypt::encrypt_string` / `decrypt_string` | `VERIFIED` | `src/support/vault.rs`, `tests/credential_vault.rs` |
 | Queues & Job Batches | `laravel::queue`, `queue::tables!()`, `queue::batch` | `VERIFIED` | `tests/workflow_proof.rs` |
 | Scheduler | `#[schedule::tasks]`, `workflow:recover`, `workflow:prune` | `IMPLEMENTED` | `src/console/mod.rs` |
 | Redis | `redis` Cargo feature | `OPTIONAL` | Enabled in `Cargo.toml`; Redis 7 in `compose.yaml` |
 | OpenTelemetry & Tracing | `opentelemetry` Cargo feature, `tracing` | `OPTIONAL` | Enabled in `Cargo.toml`; disabled by default in local dev |
 | HTTP Client | `laravel::http::client` | `PLANNED` | Wrapped by SSRF/DNS-pinned policy in M2 |
 | File Storage (Local & S3) | `laravel::storage`, optional `s3` feature | `OPTIONAL` | Local disk default; S3 optional in later milestones |
-| Rate Limiting & Validation | `#[laravel::input]`, `Valid<T>`, rate limiters | `PLANNED` | M1/M2 |
+| Rate Limiting & Validation | `#[laravel::input]`, `Valid<T>`, `Throttle` (IP + account buckets) | `VERIFIED` | `src/http/middleware/mod.rs`, `src/routes/web.rs`, `tests/auth_and_mfa.rs` |
 
 ## Durable Workflows Deep Audit (`laravel::workflow` in `0.3.0`)
 

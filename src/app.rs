@@ -3,7 +3,7 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, require_mfa, security_headers};
 use crate::models::User;
 use crate::routes;
 
@@ -44,7 +44,9 @@ pub fn configure() -> ApplicationBuilder {
                 }
             }
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(inertia::middleware(HandleInertiaRequests))
+                    .append(security_headers)
+                    .append(require_mfa);
             });
         })
         .with_errors(|errors, _| {

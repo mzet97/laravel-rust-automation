@@ -1,82 +1,82 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-  rust:
-    name: Rust Format, Clippy & Tests
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
+    rust:
+        name: Rust Format, Clippy & Tests
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_USER: automation
+                    POSTGRES_PASSWORD: automation
+                    POSTGRES_DB: laravel_rust_automation
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U automation -d laravel_rust_automation"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
+            redis:
+                image: redis:7-alpine
+                ports:
+                    - 6379:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
         env:
-          POSTGRES_USER: automation
-          POSTGRES_PASSWORD: automation
-          POSTGRES_DB: laravel_rust_automation
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U automation -d laravel_rust_automation"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://automation:automation@127.0.0.1:5432/laravel_rust_automation
-      REDIS_URL: redis://127.0.0.1:6379/0
-      CARGO_TERM_COLOR: always
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Check formatting
-        run: cargo fmt --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Run tests
-        run: cargo test --workspace --locked
+            DATABASE_URL: postgres://automation:automation@127.0.0.1:5432/laravel_rust_automation
+            REDIS_URL: redis://127.0.0.1:6379/0
+            CARGO_TERM_COLOR: always
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+            - uses: Swatinem/rust-cache@v2
+            - name: Check formatting
+              run: cargo fmt --check
+            - name: Clippy
+              run: cargo clippy --workspace --all-targets --locked -- -D warnings
+            - name: Run tests
+              run: cargo test --workspace --locked
 
-  frontend:
-    name: Frontend Typecheck, Check & Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - run: npm run types:check
-      - run: npm run check
-      - run: npm run build
+    frontend:
+        name: Frontend Typecheck, Check & Build
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: npm
+            - run: npm ci
+            - run: npm run types:check
+            - run: npm run check
+            - run: npm run build
 
-  supply-chain:
-    name: Cargo Audit & License Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-audit,cargo-deny
-      - run: cargo audit
-      - run: cargo deny check
+    supply-chain:
+        name: Cargo Audit & License Check
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit,cargo-deny
+            - run: cargo audit
+            - run: cargo deny check

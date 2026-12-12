@@ -1,2 +1,13 @@
+pub mod audit_logs;
+pub mod auth;
+pub mod credential_rotations;
+pub mod credentials;
+pub mod dashboard;
 pub mod health;
+pub mod mfa;
+pub mod organization_invitations;
+pub mod organization_members;
+pub mod organization_switches;
+pub mod organizations;
+pub mod preferences;
 pub mod welcome;

@@ -6,18 +6,18 @@
 
 ## Current Status
 
-This repository is currently at **M0 — Research & SDD Foundation**. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the exact list of verified capabilities, test results, and active milestone progress.
+This repository has completed and verified **M0 — Research & SDD Foundation** and **M1 — Platform Foundation** (next: **M2 — Automation Runtime**). See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact gate results and active milestone progress.
 
-### Verified in M0
-- `laravel-rust 0.3.0` (Rust edition 2024) application skeleton with Inertia + React + TypeScript (strict) + Tailwind CSS.
-- Health endpoints (`/up`, `/health/live`, `/health/ready`) and `/api/version`.
-- Forward-only database migrations including `laravel::workflow::tables!()`, `laravel::queue::tables!()`, and `laravel::cache::tables!()`.
-- Automated technical proofs verifying `laravel-rust 0.3.0` dynamic durable workflows (dynamic step IDs, replay, retries, sleeps, waits/resumes, early claim, `task::try_join!` parallelism, `queue::batch` fan-out/fan-in, cancellation, and `current_step().key()` idempotency keys) and `ServiceProvider` package registration.
-- SDD governance (`.specify/memory/constitution.md`, templates, `ADR-001`–`ADR-006`, STRIDE Threat Model, Framework Capability Matrix).
-- Local Docker Compose stack (PostgreSQL 17, Redis 7, Mailpit), multi-stage non-root `Dockerfile`, `deny.toml`, and CI workflow.
+### Verified in M0 & M1
+- `laravel-rust 0.3.0` (Rust edition 2024) application with Inertia + React 19 + TypeScript 7 (strict) + Tailwind CSS 4 + Vite Plus.
+- Native session authentication, email verification, password reset, and **mandatory TOTP MFA** (encrypted secrets, atomic replay counter, hashed single-use recovery codes, IP + account throttling, session regeneration, security/no-store headers).
+- Multi-tenant **Organizations**, memberships, hashed expiring invitations, fail-closed `TenantContext`, transactional last-owner invariant, and exhaustive **Typed RBAC** (`Owner`, `Administrator`, `Developer`, `Operator`, `Viewer` across 15 granular permissions).
+- **Encrypted Credential Vault** foundation (`laravel::crypt`, versioned secret rotation, revocation, zero plaintext HTTP leakage) and tenant-scoped immutable **Audit Logs**.
+- Dark/light theme toggle, `en-US` and `pt-BR` localization, health endpoints (`/up`, `/health/live`, `/health/ready`), and `/api/version`.
+- Automated technical proofs for `laravel-rust 0.3.0` dynamic durable workflows (`tests/workflow_proof.rs`, 8/8), `ServiceProvider` package integration (`tests/package_provider_proof.rs`, 2/2), and M1 security & cross-tenant isolation (`tests/auth_and_mfa.rs`, `tests/tenant_isolation.rs`, `tests/credential_vault.rs`) — **24/24 tests passing** against PostgreSQL 17.
+- SDD governance (`.specify/memory/constitution.md`, templates, `ADR-001`–`ADR-006`, STRIDE Threat Model, Framework Capability Matrix), Docker Compose stack, non-root multi-stage `Dockerfile`, `deny.toml`, and CI workflow.
 
 ### Planned (Not Yet Implemented)
-- **M1:** Authentication, mandatory TOTP MFA, multi-tenant organizations, typed RBAC, encrypted Credential Vault, audit logs.
 - **M2:** Dynamic DAG runtime (`ExecuteAutomation`), immutable workflow versions, bounded expression engine, SSRF-safe HTTP Request node.
 - **M3:** Visual Automation Studio (`@xyflow/react`) and end-to-end 26-step MVP workflow.
 - **M4–M9:** Webhooks/Scheduler/Event triggers, Integration SDK & connectors, Embedded mode (`Laravel_Rust_SaaS_Kit`), AI Agents, WASM sandbox, benchmarks & production hardening.

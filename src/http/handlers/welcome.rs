@@ -5,7 +5,7 @@ pub async fn show() -> Page {
         "Welcome",
         props! {
             name => laravel::config().app.name.clone(),
-            milestone => "M0 — Research & SDD Foundation",
+            milestone => "M1 — Platform Foundation",
         },
     )
 }
