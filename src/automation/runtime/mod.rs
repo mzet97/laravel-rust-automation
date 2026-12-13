@@ -143,8 +143,12 @@ impl NodeRegistry {
     }
 
     pub fn register<N: AutomationNode + 'static>(&mut self, node: N) {
+        self.register_arc(Arc::new(node));
+    }
+
+    pub fn register_arc(&mut self, node: Arc<dyn AutomationNode>) {
         let desc = node.descriptor();
-        self.nodes.insert((desc.id, desc.version), Arc::new(node));
+        self.nodes.insert((desc.id, desc.version), node);
     }
 
     pub fn get(&self, node_type: &str, version: u32) -> Option<Arc<dyn AutomationNode>> {

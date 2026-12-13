@@ -3,6 +3,7 @@ pub mod app;
 pub mod automation;
 pub mod config;
 pub mod console;
+pub mod embedded;
 pub mod http;
 pub mod models;
 pub mod routes;
