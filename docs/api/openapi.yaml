@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+    title: Laravel Rust Automation API
+    version: 0.1.0
+    license:
+        name: MIT
+        url: https://opensource.org/licenses/MIT
+    description: >
+        Versioned REST & Webhook API for Laravel Rust Automation.
+        All tenant-scoped endpoints resolve organization membership from the authenticated
+        server session (never trusting a client-supplied organization_id alone) and return
+        404 on cross-tenant resource probes.
+servers:
+    - url: http://127.0.0.1:8000
+      description: Local development server
+paths:
+    /health/live:
+        get:
+            summary: Process liveness probe
+            responses:
+                '200': { description: Process is alive }
+    /health/ready:
+        get:
+            summary: Readiness probe (verifies PostgreSQL connectivity)
+            responses:
+                '200': { description: Ready to serve traffic }
+                '503': { description: Database unavailable }
+    /api/version:
+        get:
+            summary: Platform version metadata
+            responses:
+                '200': { description: Package name and version }
+    /api/v1/nodes:
+        get:
+            summary: List all registered automation nodes (built-in + Rust SDK extensions)
+            responses:
+                '200': { description: NodeDescriptor catalog }
+    /api/webhooks/{path_token}:
+        post:
+            summary: Ingest an authenticated workflow webhook (HMAC-SHA256 + replay window + idempotency)
+            parameters:
+                - name: path_token
+                  in: path
+                  required: true
+                  schema: { type: string }
+                - name: X-Automation-Timestamp
+                  in: header
+                  schema: { type: integer }
+                - name: X-Automation-Signature
+                  in: header
+                  schema: { type: string, example: 'sha256=...' }
+                - name: Idempotency-Key
+                  in: header
+                  schema: { type: string, maxLength: 128 }
+            responses:
+                '202': { description: Execution accepted }
+                '200': { description: Duplicate idempotency key (returns existing execution_id) }
+                '401': { description: Invalid signature or expired timestamp }
+                '404': { description: Unknown or inactive webhook endpoint }
+                '413': { description: Payload exceeds 256 KiB limit }
+    /workflows/{workflow_id}/validations:
+        post:
+            summary: Validate a workflow draft DAG and organization-scoped credential references
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '200': { description: Validation result and topological order }
+    /workflows/{workflow_id}/publications:
+        post:
+            summary: Publish an immutable version snapshot of the workflow draft
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '303': { description: Published and redirected }
+    /workflows/{workflow_id}/executions:
+        post:
+            summary: Dispatch durable ExecuteAutomation run for the published version
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '303': { description: Execution started }
+    /workflows/{workflow_id}/export:
+        get:
+            summary: Export secret-free versioned workflow JSON bundle
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '200': { description: Export JSON bundle with all credentials stripped }
+    /workflows/import:
+        post:
+            summary: Import a Laravel Rust Automation JSON bundle strictly as draft
+            responses:
+                '303': { description: Imported as draft }
+    /workflows/import/n8n:
+        post:
+            summary: Convert and import an n8n workflow JSON export strictly as draft with conversion report
+            responses:
+                '201': { description: Imported as draft with ConversionReport }
+                '422': { description: Invalid n8n JSON or converted graph }
+    /workflows/ai-draft:
+        post:
+            summary: Generate a validated declarative workflow preview or draft from natural language (never auto-activates)
+            responses:
+                '200': { description: Validated preview }
+                '201': { description: Saved strictly as draft }
+    /workflows/{workflow_id}/webhooks:
+        post:
+            summary: Create an HMAC-signed webhook endpoint for a workflow
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '201': { description: Endpoint created (returns one-time signing_secret) }
+    /workflows/{workflow_id}/schedules:
+        post:
+            summary: Create a timezone-aware cron schedule for a workflow
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '201': { description: Schedule created }
+                '422': { description: Invalid cron expression or timezone }
+    /workflows/{workflow_id}/events:
+        post:
+            summary: Subscribe a workflow to a tenant-scoped domain event
+            parameters:
+                - name: workflow_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '201': { description: Subscription created }
+    /approvals:
+        get:
+            summary: List pending and historical human approvals for the active organization
+            responses:
+                '200': { description: Organization-scoped approval list }
+    /approvals/{approval_id}/decisions:
+        post:
+            summary: Approve or reject a waiting durable workflow execution
+            parameters:
+                - name: approval_id
+                  in: path
+                  required: true
+                  schema: { type: integer }
+            responses:
+                '200': { description: Decision recorded and durable workflow resumed }
+                '404': { description: Approval not found in active organization }
+                '409': { description: Approval already decided }

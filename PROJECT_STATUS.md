@@ -1,47 +1,37 @@
 # Project Status — Laravel Rust Automation
 
-- **Updated:** 2026-12-12
-- **Current Milestone:** **M2 — Automation Runtime (VERIFIED)** → Next eligible milestone: **M3 — Automation Studio**
-- **License:** 100% Open Source — OSI-approved **MIT License** ([LICENSE](LICENSE), [ADR-005](docs/decisions/adr-005-mit-license-and-dependencies.md))
-- **Toolchain & Framework:** `laravel-rust 0.3.0` (`edition = "2024"`), `rustc 1.100.1`, `Laravel CLI 0.5.2`, Node `24.22.1`, PostgreSQL `17`, Redis `7`
+- **Updated:** 2026-12-13
+- **Current Milestone:** **M9 COMPLETE** (M0 through M9 all **VERIFIED**)
+- **Repository:** `https://github.com/mzet97/laravel-rust-automation`
+- **License:** Standard MIT (`LICENSE`)
+- **Framework:** `laravel-rust 0.3.0` (Rust edition 2024, `rustc 1.100.1`)
 
-## Completed & Verified Milestones
+## Milestone Verification Summary
 
-### M0 — Research & SDD Foundation (`SPEC-000` — VERIFIED)
-- Constitution (12 Principles), SDD templates, `ADR-001`–`ADR-006`, STRIDE Threat Model, `framework-capability-matrix.md`, Docker Compose, non-root `Dockerfile`, `deny.toml`, CI workflow, and automated proofs for `laravel-rust 0.3.0` dynamic durable workflows (`tests/workflow_proof.rs`, 8/8) and `ServiceProvider` packages (`tests/package_provider_proof.rs`, 2/2).
+| Milestone | Scope | Status | Verification Evidence |
+|---|---|---|---|
+| **M0** | Research & SDD Foundation, Constitution, ADRs, Framework Proofs | **VERIFIED** | `specs/000-foundation/verification.md` |
+| **M1** | Platform Foundation (Auth, Mandatory TOTP MFA, Multi-Tenancy, Typed RBAC, Vault, Audit, UI) | **VERIFIED** | `specs/001-platform-foundation/verification.md` |
+| **M2** | Automation Runtime (DAG Validator, Bounded Expressions, SSRF Guard, `ExecuteAutomation`) | **VERIFIED** | `specs/002-automation-runtime/verification.md` |
+| **M3** | Automation Studio (React Flow Visual Editor, Import/Export, Templates, Live Playwright E2E) | **VERIFIED** | `specs/003-automation-studio/verification.md` |
+| **M4** | Triggers & Advanced Execution (HMAC Webhooks, Cron Scheduler, Domain Events, Durable Wait/Approvals, Fan-out/Merge, Bounded Loops, Sub-Workflows) | **VERIFIED** | `specs/004-triggers-and-advanced-execution/verification.md` |
+| **M5** | Integration SDK, Hardened Connectors (Email, PG, Redis, GitHub, Slack, Google Sheets, OAuth2 Refresh) & `automation:*` CLI | **VERIFIED** | `specs/005-integration-sdk-and-connectors/verification.md` |
+| **M6** | Embedded Automation (`AutomationServiceProvider`, Host Adapters, Restaurant ERP SaaS Kit Integration) | **VERIFIED** | `specs/006-embedded-automation/verification.md` |
+| **M7** | AI Automation (OpenAI/Anthropic/Gemini/Ollama, Integer Metering, 8 AI/Agent Nodes, Guardrails, Draft-Only AI Builder) | **VERIFIED** | `specs/007-ai-automation/verification.md` |
+| **M8** | Advanced Ecosystem (16 Data Pipeline Nodes, XXE-safe XML, Bounded Regex, Pure-Rust WASM Sandbox, MIT n8n Importer) | **VERIFIED** | `specs/008-advanced-ecosystem/verification.md` |
+| **M9** | Production Hardening (Chaos Tests, Release Benchmarks, OpenAPI 3.1, Security CI, Complete Docs) | **VERIFIED** | `specs/009-production-hardening/verification.md` |
 
-### M1 — Platform Foundation (`SPEC-001` — VERIFIED)
-- Native session auth, email verification, password reset, **mandatory TOTP MFA** (`totp-rs 6.0.0`, atomic `mfa_last_step`, hashed recovery codes, IP + account throttling, `session.regenerate()`), multi-tenant **Organizations** + fail-closed `TenantContext`, exhaustive **Typed RBAC** (5 roles, 15 permissions), **Encrypted Credential Vault** (`laravel::crypt`, versioned rotation, redaction), immutable `audit_logs`, and dark/light `en-US`/`pt-BR` Inertia shell.
+## Latest Executed Quality Gates (2026-12-13)
+- `cargo fmt --check` — **PASS**
+- `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` — **PASS (0 warnings)**
+- `cargo test --workspace --locked --offline` — **PASS (57/57 passed, 0 failed, 0 ignored)**
+- `cargo audit --no-fetch` — **PASS (0 vulnerabilities)**
+- `cargo deny --offline --target x86_64-pc-windows-msvc check licenses bans sources` — **PASS (`bans ok, licenses ok, sources ok`)**
+- `npm run types:check` / `npm run check` / `npm run build` — **PASS (42/42 files, built in 433ms)**
+- `npx playwright test --reporter=list` (live Rust binary + PostgreSQL 17) — **PASS (1/1 passed in 3.4s)**
+- `cargo run --release --locked --offline --bin runtime_bench` — **PASS (8/8 workloads measured)**
 
-### M2 — Automation Runtime (`SPEC-002` — VERIFIED)
-- **Declarative DAG & Immutable Versions:** `workflows`, `workflow_versions` (SHA-256 canonical JSON), `workflow_executions`, `node_executions` (migration `000008`), plus `workflow-definition.v1.schema.json`.
-- **DAG Validator & Bounded Expression Engine:** Deterministic Kahn's topological sort, cycle rejection, complexity limits (`100` nodes / `250` edges), port & expression validation, cross-tenant credential check, zero-eval `{{ ... }}` expression AST (4 KiB / depth 16 / 512 ops / 64 KiB output; `credentials.*` blocked).
-- **SSRF-Safe HTTP & Built-In Node Catalog:** DNS-pinned + `.no_proxy()` outbound guard (`src/automation/security/ssrf.rs`), `NodeRegistry`, `/api/v1/nodes`, and 5 built-in nodes (`trigger.manual`, `data.set_fields`, `data.json_transform`, `logic.if`, `network.http_request`).
-- **Durable `ExecuteAutomation`:** Native `#[workflow(name = "automation.execute")]` with immutable version pinning, deterministic replay, retries/backoff/timeouts, `workflow::current_step().key()` `Idempotency-Key`, branch skipping, and PostgreSQL checkpoint/recovery (`tests/automation_runtime.rs`, 4/4 passed).
-- **Workflows & Executions UI:** Draft editor, publish/version history, manual execution, and execution node timeline/cancellation views.
-
-## Latest Verified Gate Results (2026-12-12)
-
-| Gate | Command | Result |
-|---|---|---|
-| Rust format | `cargo fmt --check` | Pass |
-| Rust clippy | `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | Pass (0 warnings) |
-| Rust tests | `cargo test --workspace --locked --offline` | **32 passed, 0 failed** (9 unit + 23 integration/security/runtime/workflow/package) |
-| Migrations | `cargo run --locked --offline -- migrate --force` | **9/9 applied** on PostgreSQL 17 (`000000`–`000008`) |
-| Security audit | `cargo audit --no-fetch` | Pass (0 vulnerabilities / 422 deps) |
-| License/ban audit | `cargo deny --offline --target x86_64-pc-windows-msvc check licenses bans sources` | Pass (`bans ok, licenses ok, sources ok`) |
-| Frontend | `npm run types:check && npm run check && npm run build` | Pass (23 TS/TSX files, built in 474ms) |
-
-## Session Handoff (Persistent Context)
-
-- **Last completed task:** `SPEC-002` (`T-201`–`T-208`) — M2 Gate passed.
-- **Next eligible task:** Begin **M3 — Automation Studio** by creating `specs/003-automation-studio/{spec.md,plan.md,tasks.md}` covering:
-  1. Install `@xyflow/react` + Playwright (`@playwright/test`) in frontend.
-  2. Visual Automation Studio canvas (drag-and-drop node catalog, custom nodes/edges, minimap, zoom/pan, undo/redo, keyboard shortcuts, auto-layout, validation status bar).
-  3. Schema-driven node configuration panel, expression editor, organization credential picker, save/publish/execute controls, version history, and JSON import/export (draft-only import, secret-free export, credential remapping).
-  4. Visual execution timeline & per-node input/output inspector + initial workflow templates.
-  5. Automated Playwright E2E test verifying the 26-step Mandatory MVP Scenario (M3 Gate).
-- **Known Environment Notes:**
-  - Local Windows host `schannel` rejects `github.com`/`crates.io` TLS roots (`SEC_E_UNTRUSTED_ROOT`); Cargo builds cleanly offline (`--offline`); `npm` connects directly to registry.npmjs.org.
-  - Remote GitHub repo `https://github.com/mzet97/laravel-rust-automation` is created; push from host terminal with `git push -u origin main`.
-  - `Laravel_Rust_SaaS_Kit` remained read-only and untouched.
+## Known Operational Notes
+- On Windows environments with intercepting corporate/proxy TLS root CAs, Cargo may fail with `schannel: SEC_E_UNTRUSTED_ROOT`; pass `--locked --offline` when using the local Cargo cache.
+- In-process pure-Rust WASM sandboxing (`ADR-007`) denies all host imports, bounds memory/stack, and meters CPU fuel; for hostile multi-tenant untrusted code, combine with OS container/process isolation.
+- External pushes to GitHub or publishing releases require explicit owner authorization.

@@ -1,36 +1,17 @@
 # Changelog
 
-All notable changes to **Laravel Rust Automation** are documented in this file.
+All notable verified changes to **Laravel Rust Automation** are documented in this file.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-13 (M0–M9 Complete & Verified)
 
-### Added (M3 — Automation Studio)
-- Built visual React Flow (`@xyflow/react`) Automation Studio (`resources/js/automation/`) with searchable/filterable node catalog, custom typed Automation nodes/ports, minimap, controls, undo/redo stack, deterministic DAG auto-layout, schema-driven node configuration panel, vaulted credential selector, live execution I/O inspector, and JSON toggle.
-- Added secret-free workflow JSON export (`GET /workflows/{id}/export`), validated draft-only import stripping foreign credentials (`POST /workflows/import`), live validation endpoint (`POST /workflows/{id}/validations`), and installable starter templates (`GET /templates`, `POST /templates/{slug}/install`).
-- Added Rust Studio tests (`tests/automation_studio.rs`) and live Chromium Playwright E2E test (`e2e/mvp-studio.spec.ts`) passing end-to-end against PostgreSQL 17.
-
-### Added (M2 — Automation Runtime)
-- Added migration `000008` and domain models (`Workflow`, `WorkflowVersion`, `WorkflowExecution`, `NodeExecution`).
-- Implemented versioned declarative DAG schema (`v1`, JSON Schema contract) and strict backend DAG validator (`src/automation/graph/validator.rs`: Kahn topological sort, cycle rejection, complexity limits, port/node validation, expression validation, and tenant credential ownership check).
-- Implemented safe bounded declarative `ExpressionEngine` (`src/automation/expressions/mod.rs`, ADR-006) with hard byte/AST-depth/op-count/output limits and strict namespace allowlist.
-- Implemented DNS-pinned + `.no_proxy()` SSRF-safe outbound HTTP guard (`src/automation/security/ssrf.rs`) blocking loopback, private RFC1918/ULA, link-local/cloud metadata (`169.254.169.254`), CGNAT, IPv4-mapped IPv6 bypasses, and redirects by default.
-- Implemented `AutomationNode` trait, `NodeRegistry`, and 5 built-in nodes (`trigger.manual`, `data.set_fields`, `data.json_transform`, `logic.if`, `network.http_request`) plus `/api/v1/nodes` catalog endpoint.
-- Implemented native durable workflow `ExecuteAutomation` (`src/workflows/execute_automation.rs`) with immutable version pinning, deterministic replay, retries/backoff/timeouts, deterministic `workflow::current_step().key()` idempotency keys, branch skipping, and PostgreSQL persistence/recovery.
-- Added Workflows & Executions resource handlers, Inertia UI views, and M2 runtime/SSRF/recovery/isolation tests (`tests/automation_runtime.rs` — 32/32 workspace tests passing).
-
-### Added (M1 — Platform Foundation)
-- Implemented native `laravel::auth` registration, login, logout, email verification (`MustVerifyEmail`), and anti-enumeration password reset flows.
-- Implemented mandatory TOTP MFA enrollment, atomic replay protection (`mfa_last_step`), SHA-256 hashed one-time recovery codes, IP + account MFA throttling, session regeneration (`session.regenerate()`), and security/no-store headers.
-- Implemented multi-tenant organizations, memberships, hashed expiring invitations, fail-closed `TenantContext` (`from_session_for_write`), and transactional last-owner protection.
-- Implemented exhaustive typed RBAC (`Role`: `Owner`, `Administrator`, `Developer`, `Operator`, `Viewer`; 15 granular `Permission` variants failing closed).
-- Implemented Encrypted Credential Vault foundation (`credentials` & `credential_versions`) using `laravel::crypt` authenticated encryption, versioned rotation, revocation, `VaultSecret` debug redaction, and zero plaintext exposure over HTTP.
-- Implemented tenant-scoped immutable `audit_logs` and Inertia/React workspace UI with dark/light theme toggle and `en-US` / `pt-BR` localization.
-- Added M1 automated security & negative cross-tenant isolation tests (`tests/auth_and_mfa.rs`, `tests/tenant_isolation.rs`, `tests/credential_vault.rs` — 24/24 workspace tests passing).
-
-### Added (M0 — Research & SDD Foundation)
-- Initialized `laravel-rust 0.3.0` (`edition = "2024"`, Rust `1.99+`) application skeleton with Inertia + React + TypeScript + Tailwind CSS.
-- Added forward-only core migrations (`users`, `sessions`, `cache`, `jobs`, `workflow_runs/steps/waits/resumes/attributes`).
-- Ratified 12-principle Constitution (`.specify/memory/constitution.md`) and SDD templates (`.specify/templates/`).
-- Documented `docs/architecture/framework-capability-matrix.md`, initial ADRs (`ADR-001`–`ADR-006`), and formal STRIDE/OWASP `docs/security/threat-model.md`.
-- Added automated M0 proof tests for dynamic durable workflows (`tests/workflow_proof.rs`) and `ServiceProvider` package integration (`tests/package_provider_proof.rs`).
-- Configured local `compose.yaml` (PostgreSQL 17, Redis 7, Mailpit), multi-stage non-root `Dockerfile`, `deny.toml`, and GitHub Actions CI.
+### Added
+- **M0 — Research & SDD Foundation**: Constitution (`.specify/memory/constitution.md`), `laravel-rust 0.3.0` skeleton, PostgreSQL 17 / Redis 7 / Mailpit Compose stack, multi-stage non-root `Dockerfile`, `ADR-001`–`ADR-006`, STRIDE threat model, and verified durable workflow + `ServiceProvider` proofs.
+- **M1 — Platform Foundation**: Native session auth, mandatory TOTP MFA with atomic anti-replay and single-use SHA-256 recovery codes, multi-tenant organizations with transactional last-owner protection, typed RBAC (`Owner`/`Administrator`/`Developer`/`Operator`/`Viewer`), encrypted versioned Credential Vault, immutable audit logs, dark/light UI, and `en-US`/`pt-BR` i18n.
+- **M2 — Automation Runtime**: Versioned declarative DAG JSON Schema v1, deterministic Kahn DAG validator, safe bounded expression engine (zero `eval`), DNS-pinned + `.no_proxy()` SSRF guard, `NodeRegistry`, and durable `ExecuteAutomation` workflow with immutable version pinning and `Idempotency-Key` propagation.
+- **M3 — Automation Studio**: Visual React Flow (`@xyflow/react`) DAG editor, schema-driven node configuration panel, validation endpoint, secret-free JSON export, draft-only import, starter templates, and automated live Playwright E2E verification.
+- **M4 — Triggers & Advanced Execution**: HMAC-SHA256 + replay-window + idempotent webhook ingestion (`/api/webhooks/{token}`), `FOR UPDATE SKIP LOCKED` cron scheduler (`workflow:dispatch-schedules`), tenant-scoped domain event triggers, durable `flow.wait` (`run.sleep`) and `flow.human_approval` (`run.wait_for` + `/approvals/{id}/decisions`), `flow.switch`, `flow.filter`, `flow.split`, `flow.merge`, bounded `flow.loop`, tenant-scoped `flow.sub_workflow`, and `flow.stop_error`.
+- **M5 — Integration SDK, Connectors & CLI**: Public Rust SDK (`app::automation::sdk::prelude`, `AutomationExtension`, `examples/custom_node.rs`), `comm.email`, read-only parameterized `db.postgres_query` (blocking platform internal DB), allowlisted `db.redis_command`, SSRF-safe `integration.github`/`integration.slack`/`integration.google_sheets`, OAuth2 token refresh, and 9 native `automation:*` console CLI commands.
+- **M6 — Embedded Automation**: `AutomationServiceProvider` (`src/embedded/mod.rs`), in-process `HostDomainAction` nodes, host RBAC/Audit/Usage-Meter/Entitlement adapters, and verified Restaurant ERP SaaS Kit integration (`examples/saas_kit_erp.rs`, `tests/embedded_saas_kit.rs`).
+- **M7 — AI Automation**: Multi-provider SSRF-safe AI layer (`OpenAI`, `Anthropic`, `Google Gemini`, `Ollama`, `OpenAI-compatible`), integer micro-cent `ai_usage_logs`, tenant-scoped `agent_memory_entries`, 8 AI/Agent nodes (`ai.llm_completion`, `ai.structured_output`, `ai.embeddings`, `ai.classify`, `ai.summarize`, `ai.extract`, `ai.rag_query`, guardrailed `ai.agent`), `ADR-008`, and draft-only AI Workflow Builder (`POST /workflows/ai-draft`).
+- **M8 — Advanced Ecosystem**: 16 hardened data pipeline nodes (incl. XXE-safe `data.xml_parse` and ReDoS-safe `data.regex`), pure-Rust fuel-metered capability-denied WebAssembly v1 MVP sandbox (`code.wasm_sandbox`, `ADR-007`), and independent MIT-original n8n workflow JSON importer (`POST /workflows/import/n8n`) with conversion report.
+- **M9 — Production Hardening**: Chaos & recovery suite (`tests/chaos_and_recovery.rs`), reproducible `--release` benchmark binary (`src/bin/runtime_bench.rs`) & report (`docs/benchmarks/benchmark-report.md`), OpenAPI 3.1 spec (`docs/api/openapi.yaml`), supply-chain security CI (`.github/workflows/security.yml`), `THIRD_PARTY_NOTICES.md`, and complete architecture/SDK/deployment documentation.

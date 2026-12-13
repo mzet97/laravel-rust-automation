@@ -1,53 +1,50 @@
 # Laravel Rust Automation
 
-**Laravel Rust Automation** is a 100% open-source (**MIT License**) workflow automation, system integration, durable execution, and AI agent orchestration platform built natively on **Laravel for Rust** (`laravel-rust 0.3.0`).
+100% Open-Source (**MIT**) workflow automation, system integration, durable execution, and AI agent orchestration platform built natively on **Rust** and **Laravel for Rust (`laravel-rust 0.3.0`)**.
 
-> **Independence Notice:** Laravel Rust Automation is an independent open-source project. No official affiliation, certification, or endorsement by the Laravel team is claimed.
+> **Independent Project:** No official affiliation, certification, or endorsement by the Laravel team is claimed. No code, visual assets, or licensed material from n8n or proprietary automation tools is copied.
 
-## Current Status
+## Verified Capabilities (M0–M9 Complete)
+- **Security & Multi-Tenancy by Default**: Mandatory TOTP MFA (atomic anti-replay + single-use SHA-256 recovery codes), multi-tenant organizations (404 cross-tenant isolation, fail-closed membership checks), typed RBAC (5 roles, 15 granular permissions), encrypted versioned Credential Vault (`laravel::crypt`, OAuth2 refresh), immutable audit logs, and DNS-pinned `.no_proxy()` SSRF guard.
+- **Durable Workflow Engine (`laravel::workflow`)**: Versioned declarative DAGs (JSON Schema v1), deterministic Kahn topological validation, immutable version pinning, bounded safe expression engine (zero `eval`), deterministic `Idempotency-Key` retries, PostgreSQL crash recovery, durable `flow.wait`, durable `flow.human_approval`, fan-out/fan-in `flow.merge`, bounded `flow.loop`, and tenant-scoped `flow.sub_workflow`.
+- **Visual Automation Studio**: React 19 + TypeScript (strict) + Inertia + React Flow (`@xyflow/react`) visual editor, schema-driven node configuration, dark/light theme, `en-US` / `pt-BR` i18n, starter templates, secret-free JSON export, draft-only import, and MIT-original n8n JSON importer with conversion report.
+- **Event & Scheduled Triggers**: HMAC-SHA256 + replay-window + idempotency-deduplicated webhooks (`/api/webhooks/{token}`), `FOR UPDATE SKIP LOCKED` cron scheduler (`workflow:dispatch-schedules`), and strictly tenant-scoped domain event subscriptions.
+- **48 Built-in Nodes + Rust SDK**: Triggers, flow control, 16 hardened data pipeline nodes (XXE-safe XML, linear-time bounded Regex, CSV, JSON, Math, Aggregate, Deduplicate, Batch), network/HTTP, Email (`laravel::mail`), read-only parameterized PostgreSQL (blocking platform internal DB), allowlisted Redis, GitHub, Slack, Google Sheets, 8 AI/Agent nodes (`OpenAI`, `Anthropic`, `Google Gemini`, `Ollama`, `OpenAI-compatible`, guardrailed `ai.agent`, tenant-scoped `ai.rag_query`), and pure-Rust fuel-metered capability-denied WebAssembly sandbox (`code.wasm_sandbox`).
+- **Embedded Mode for Laravel Rust SaaS Kit**: Mount `AutomationServiceProvider` in-process with zero duplicate auth and zero internal HTTP calls (`examples/saas_kit_erp.rs`).
+- **Native CLI (`automation:*`)**: `automation:doctor`, `automation:version`, `automation:workflow-validate`, `automation:workflow-export`, `automation:workflow-import`, `automation:workflow-execute`, `automation:credentials-rotate`, `automation:make-node`, `automation:make-trigger`.
 
-This repository has completed and verified **M0 (Research & SDD Foundation)**, **M1 (Platform Foundation)**, and **M2 (Automation Runtime)** — next: **M3 (Automation Studio)**. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact gate results and active milestone progress.
+## Quick Start
 
-### Verified in M0, M1 & M2
-- `laravel-rust 0.3.0` (Rust edition 2024) application with Inertia + React 19 + TypeScript 7 (strict) + Tailwind CSS 4 + Vite Plus.
-- Native session authentication, email verification, password reset, and **mandatory TOTP MFA** (encrypted secrets, atomic replay counter, hashed single-use recovery codes, IP + account throttling, session regeneration, security/no-store headers).
-- Multi-tenant **Organizations**, memberships, hashed expiring invitations, fail-closed `TenantContext`, transactional last-owner invariant, and exhaustive **Typed RBAC** (`Owner`, `Administrator`, `Developer`, `Operator`, `Viewer` across 15 granular permissions).
-- **Encrypted Credential Vault** (`laravel::crypt`, versioned secret rotation, revocation, zero plaintext HTTP leakage) and tenant-scoped immutable **Audit Logs**.
-- **Automation Runtime (`ExecuteAutomation`)**: versioned JSON Schema DAGs (`v1`), immutable `workflow_versions`, strict DAG validator (cycle rejection, port/expression/credential validation), safe bounded `ExpressionEngine`, `NodeRegistry` (`/api/v1/nodes`), 5 built-in nodes (`trigger.manual`, `data.set_fields`, `data.json_transform`, `logic.if`, DNS-pinned + `.no_proxy()` SSRF-safe `network.http_request` with `Idempotency-Key`), and PostgreSQL durable persistence/recovery.
-- Dark/light theme toggle, `en-US` and `pt-BR` localization, Workflows/Executions views, health endpoints (`/up`, `/health/live`, `/health/ready`), and `/api/version`.
-- **32/32 Rust tests passing** against PostgreSQL 17 (`tests/workflow_proof.rs`, `tests/package_provider_proof.rs`, `tests/health_and_api.rs`, `tests/auth_and_mfa.rs`, `tests/tenant_isolation.rs`, `tests/credential_vault.rs`, `tests/automation_runtime.rs` + unit tests).
-- SDD governance (`.specify/memory/constitution.md`, templates, `ADR-001`–`ADR-006`, STRIDE Threat Model, Framework Capability Matrix), Docker Compose stack, non-root multi-stage `Dockerfile`, `deny.toml`, and CI workflow.
+```bash
+# 1. Start PostgreSQL 17, Redis 7, and Mailpit
+docker compose up -d --wait
 
-### Planned (Not Yet Implemented)
-- **M3:** Visual Automation Studio (`@xyflow/react`), JSON import/export, templates, and Playwright E2E for the 26-step MVP workflow.
-- **M4–M9:** Webhooks/Scheduler/Event triggers, Integration SDK & connectors, Embedded mode (`Laravel_Rust_SaaS_Kit`), AI Agents, WASM sandbox, benchmarks & production hardening.
+# 2. Run migrations & diagnostics
+cargo run -- migrate --force
+cargo run -- automation:doctor
 
-## Quick Start (Local Development)
-
-### Prerequisites
-- Rust `1.99+` (tested with `rustc 1.100.1`)
-- Node.js `22+` / `24+` (for frontend asset compilation only — no Node.js runtime in production)
-- Docker & Docker Compose (for local PostgreSQL 17, Redis 7, Mailpit)
-
-### Run Locally
-```sh
-cp .env.example .env
-docker compose up -d
+# 3. Build frontend assets & serve (zero Node.js required in production runtime)
 npm install
 npm run build
-cargo run -- migrate
-cargo test --workspace --locked
+cargo run -- serve --host 127.0.0.1 --port 8000
 ```
 
-## Architecture & Documentation
+## Quality Gates & Benchmarks
+- **Rust Tests:** `cargo test --workspace --locked` (**57/57 passed**, including unit, tenant isolation, durable workflow recovery, connectors, embedded SaaS Kit, AI/agents, WASM sandbox, n8n importer, and chaos tests)
+- **Live Browser E2E:** `npx playwright test` (**1/1 passed** against live compiled Rust binary + PostgreSQL 17)
+- **Lint & Security:** `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo audit`, `cargo deny check licenses bans sources`, `npm run types:check`, `npm run check`
+- **Reproducible Benchmarks:** `cargo run --release --bin runtime_bench` — see [docs/benchmarks/benchmark-report.md](docs/benchmarks/benchmark-report.md)
 
-- [Constitution](.specify/memory/constitution.md)
-- [Framework Capability Matrix](docs/architecture/framework-capability-matrix.md)
-- [Architecture Decision Records](docs/decisions/README.md)
-- [Threat Model (STRIDE + OWASP)](docs/security/threat-model.md)
-- [Roadmap](ROADMAP.md)
-- [Project Status](PROJECT_STATUS.md)
+## Documentation
+- [Architecture Overview](docs/architecture/overview.md) & [Domain / Data Model](docs/architecture/domain-model.md)
+- [Workflow Semantics & Durable Execution](docs/architecture/workflow-semantics.md)
+- [Tenant Isolation & Credential Vault](docs/architecture/tenant-isolation.md) & [Threat Model](docs/security/threat-model.md)
+- [Rust Node & Trigger SDK](docs/guides/node-sdk.md)
+- [SaaS Kit Embedded Integration](docs/guides/saas-kit-integration.md)
+- [Deployment, Backup & Troubleshooting](docs/deployment/deployment-guide.md)
+- [OpenAPI 3.1 Specification](docs/api/openapi.yaml)
+- [Architecture Decision Records (ADR-001..ADR-008)](docs/decisions/README.md)
+- [Project Status](PROJECT_STATUS.md) & [Roadmap](ROADMAP.md)
 
 ## License
-
-Licensed under the standard **MIT License** — see [LICENSE](LICENSE).
+Standard [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [SECURITY.md](SECURITY.md).

@@ -1,0 +1,59 @@
+name: Security & Supply Chain
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    schedule:
+        - cron: '0 6 * * 1'
+
+permissions:
+    contents: read
+
+jobs:
+    rust-audit-and-licenses:
+        name: Cargo Audit & Deny (MIT Compliance)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: taiki-e/install-action@cargo-audit
+            - uses: taiki-e/install-action@cargo-deny
+            - run: cargo audit
+            - run: cargo deny check licenses bans sources
+
+    secret-scan:
+        name: Gitleaks Secret Scanning
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - uses: gitleaks/gitleaks-action@v2
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    container-scan-and-sbom:
+        name: Docker Build, Trivy Scan & CycloneDX SBOM
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Build production non-root image
+              run: docker build -t laravel-rust-automation:ci .
+            - name: Trivy vulnerability scan
+              uses: aquasecurity/trivy-action@master
+              with:
+                  image-ref: laravel-rust-automation:ci
+                  format: table
+                  severity: CRITICAL,HIGH
+                  exit-code: '1'
+            - name: Generate CycloneDX SBOM
+              uses: anchore/sbom-action@v0
+              with:
+                  image: laravel-rust-automation:ci
+                  format: cyclonedx-json
+                  output-file: sbom-cyclonedx.json
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: sbom-cyclonedx
+                  path: sbom-cyclonedx.json

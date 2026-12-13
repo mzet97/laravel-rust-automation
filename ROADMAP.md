@@ -1,18 +1,16 @@
-# Public Roadmap — Laravel Rust Automation
+# Roadmap — Laravel Rust Automation
 
-All code in this repository is 100% open source under the standard **MIT License** (`LICENSE`). Only completed milestones with passing automated verification gates are listed as verified; everything else is planned.
+Every milestone follows progressive Spec-Driven Development (`specs/000-*` through `specs/009-*`) and strict verification gates (`Constitution X & XII`).
 
-## Milestones
-
-| Milestone | Scope | Gate | Status |
+| Milestone | Title | Status | Spec |
 |---|---|---|---|
-| **M0 — Research & SDD Foundation** | Constitution, capability matrix, initial ADRs, STRIDE threat model, official `laravel-rust 0.3.0` skeleton, automated proofs for dynamic durable workflows and `ServiceProvider` packages, Docker Compose, CI & supply-chain gates | Framework, toolchain, workflow proofs, and package proof compiled and verified | Verified (2026-12-12) |
-| **M1 — Platform Foundation** | Auth, mandatory TOTP MFA, organizations, fail-closed `TenantContext`, typed RBAC, encrypted Credential Vault foundation, audit foundation, `/health/live` & `/health/ready`, dark/light Inertia shell (`en-US`, `pt-BR`) | Cross-tenant isolation proven by negative tests | Verified (2026-12-12) |
-| **M2 — Automation Runtime** | Versioned JSON Schema DAG definitions, immutable `workflow_versions`, graph validator, `NodeRegistry`, bounded `ExpressionEngine`, `ExecuteAutomation` durable workflow, Manual Trigger, Set Fields, IF, SSRF-safe HTTP Request, retry/timeout/recovery | Real workflow executed, persisted, and recovered after worker interruption | Verified (2026-12-12) |
-| **M3 — Automation Studio** | `@xyflow/react` visual editor, node catalog, schema-driven configuration panel, credential picker, execution timeline & I/O inspector, version history, JSON import/export, templates, Playwright E2E for 26-step MVP | User builds, publishes, executes, and inspects a workflow in the browser | Verified (2026-12-12) |
-| **M4 — Triggers & Advanced Execution** | Webhook Trigger (HMAC/replay/idempotency), Schedule Trigger, Domain Event Trigger, branching, parallel/fan-out/fan-in/merge, controlled loops, wait, human approval, sub-workflows, cancellation | Event-driven and scheduled automations verified under concurrency | Next |
-| **M5 — Integration SDK & Connectors** | Node/Trigger/Credential/Integration SDK, OAuth2, Email/SMTP, PostgreSQL, Redis, GitHub, Slack, Google Sheets, `automation` CLI scaffolding | Developer adds a custom node without modifying core | Planned |
-| **M6 — Embedded Automation** | `ServiceProvider` package integration, reusable editor package, host auth/tenant/RBAC/events/domain-service/AI-Gateway adapters, `Laravel_Rust_SaaS_Kit` integration example | SaaS Kit example embeds Automation Studio without duplicate auth | Planned |
-| **M7 — AI Automation** | AI provider abstraction, LLM nodes, structured outputs, tool calling, AI Agent with iteration/token/permission limits, human-in-the-loop, AI Workflow Builder | Agentic workflow runs authorized tools within strict resource & security bounds | Planned |
-| **M8 — Advanced Ecosystem** | Community catalog, templates, Wasmtime Component Model sandbox, n8n JSON importer with conversion report, distributed workers | Untrusted WASM extensions blocked from unauthorized host resources | Planned |
-| **M9 — Production Hardening & Release** | Security review, chaos drills, load tests, reproducible benchmarks (`docs/benchmarks/`), backup/restore drill, SBOM, Cosign signed images, release artifacts | Production criteria met with published verifiable evidence | Planned |
+| **M0** | Research & SDD Foundation | **VERIFIED** | [SPEC-000](specs/000-foundation/spec.md) |
+| **M1** | Platform Foundation (Auth, MFA, Multi-Tenancy, RBAC, Vault, Audit) | **VERIFIED** | [SPEC-001](specs/001-platform-foundation/spec.md) |
+| **M2** | Automation Runtime (DAG Validator, Expressions, SSRF Guard, Durable `ExecuteAutomation`) | **VERIFIED** | [SPEC-002](specs/002-automation-runtime/spec.md) |
+| **M3** | Automation Studio (React Flow Visual Editor, Import/Export, Templates, Playwright E2E) | **VERIFIED** | [SPEC-003](specs/003-automation-studio/spec.md) |
+| **M4** | Triggers & Advanced Execution (Webhooks, Cron, Domain Events, Wait, Human Approval, Merge, Loops, Sub-Workflows) | **VERIFIED** | [SPEC-004](specs/004-triggers-and-advanced-execution/spec.md) |
+| **M5** | Integration SDK, Connectors & `automation:*` CLI | **VERIFIED** | [SPEC-005](specs/005-integration-sdk-and-connectors/spec.md) |
+| **M6** | Embedded Automation & Laravel Rust SaaS Kit Integration | **VERIFIED** | [SPEC-006](specs/006-embedded-automation/spec.md) |
+| **M7** | AI Automation, Guardrailed Agents & Draft-Only AI Workflow Builder | **VERIFIED** | [SPEC-007](specs/007-ai-automation/spec.md) |
+| **M8** | Advanced Ecosystem (16 Data Nodes, Pure-Rust WASM Sandbox, MIT n8n Importer) | **VERIFIED** | [SPEC-008](specs/008-advanced-ecosystem/spec.md) |
+| **M9** | Production Hardening, Chaos Tests, Release Benchmarks & Documentation | **VERIFIED** | [SPEC-009](specs/009-production-hardening/spec.md) |
