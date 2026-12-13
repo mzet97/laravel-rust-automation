@@ -6,9 +6,31 @@ rust-version = "1.99"
 description = "Open-source (MIT) automation, workflow execution, integration, and AI agent orchestration platform built on Laravel for Rust."
 license = "MIT"
 repository = "https://github.com/mzet97/laravel-rust-automation"
+documentation = "https://docs.rs/laravel-rust-automation"
 readme = "README.md"
 keywords = ["automation", "workflows", "laravel", "durable-workflows", "ai-agents"]
 categories = ["web-programming", "development-tools"]
+exclude = [
+    ".github/",
+    ".specify/",
+    "specs/",
+    "docs/",
+    "e2e/",
+    "node_modules/",
+    "playwright-report/",
+    "test-results/",
+    "public/",
+    "resources/js/",
+    "resources/css/",
+    "Dockerfile",
+    "compose.yaml",
+    ".dockerignore",
+    "package.json",
+    "package-lock.json",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "vite.config.ts",
+]
 
 # Keep `app` as the library name per Laravel for Rust conventions.
 [lib]

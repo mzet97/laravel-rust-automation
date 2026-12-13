@@ -17,8 +17,9 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
-            - uses: taiki-e/install-action@cargo-audit
-            - uses: taiki-e/install-action@cargo-deny
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit,cargo-deny
             - run: cargo audit
             - run: cargo deny check licenses bans sources
 
@@ -41,7 +42,7 @@ jobs:
             - name: Build production non-root image
               run: docker build -t laravel-rust-automation:ci .
             - name: Trivy vulnerability scan
-              uses: aquasecurity/trivy-action@master
+              uses: aquasecurity/trivy-action@0.30.0
               with:
                   image-ref: laravel-rust-automation:ci
                   format: table

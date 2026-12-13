@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
     rust:
-        name: Rust Format, Clippy & Tests
+        name: Rust Format, Clippy, Migrations & Tests
         runs-on: ubuntu-latest
         services:
             postgres:
@@ -24,7 +24,7 @@ jobs:
                     POSTGRES_PASSWORD: automation
                     POSTGRES_DB: laravel_rust_automation
                 ports:
-                    - 5432:5432
+                    - 5439:5432
                 options: >-
                     --health-cmd "pg_isready -U automation -d laravel_rust_automation"
                     --health-interval 5s
@@ -33,15 +33,16 @@ jobs:
             redis:
                 image: redis:7-alpine
                 ports:
-                    - 6379:6379
+                    - 6380:6379
                 options: >-
                     --health-cmd "redis-cli ping"
                     --health-interval 5s
                     --health-timeout 3s
                     --health-retries 10
         env:
-            DATABASE_URL: postgres://automation:automation@127.0.0.1:5432/laravel_rust_automation
-            REDIS_URL: redis://127.0.0.1:6379/0
+            APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+            DATABASE_URL: postgres://automation:automation@127.0.0.1:5439/laravel_rust_automation
+            REDIS_URL: redis://127.0.0.1:6380/0
             CARGO_TERM_COLOR: always
         steps:
             - uses: actions/checkout@v4
@@ -53,11 +54,15 @@ jobs:
               run: cargo fmt --check
             - name: Clippy
               run: cargo clippy --workspace --all-targets --locked -- -D warnings
-            - name: Run tests
+            - name: Run database migrations
+              run: cargo run --locked --bin laravel-rust-automation -- migrate --force
+            - name: Run full Rust test suite
               run: cargo test --workspace --locked
+            - name: Verify crate packaging
+              run: cargo package --locked --allow-dirty
 
     frontend:
-        name: Frontend Typecheck, Check & Build
+        name: Frontend Typecheck, Lint & Production Build
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -70,8 +75,56 @@ jobs:
             - run: npm run check
             - run: npm run build
 
+    e2e:
+        name: Live Playwright E2E (Studio MVP)
+        runs-on: ubuntu-latest
+        needs: [rust, frontend]
+        services:
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_USER: automation
+                    POSTGRES_PASSWORD: automation
+                    POSTGRES_DB: laravel_rust_automation
+                ports:
+                    - 5439:5432
+                options: >-
+                    --health-cmd "pg_isready -U automation -d laravel_rust_automation"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
+        env:
+            APP_URL: http://127.0.0.1:8012
+            APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+            DATABASE_URL: postgres://automation:automation@127.0.0.1:5439/laravel_rust_automation
+            QUEUE_CONNECTION: sync
+            WORKFLOW_STORE: database
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: npm
+            - run: npm ci
+            - run: npm run build
+            - run: npx playwright install --with-deps chromium
+            - run: cargo build --locked --bin laravel-rust-automation
+            - run: ./target/debug/laravel-rust-automation migrate --force
+            - name: Run Playwright E2E against live Rust server
+              run: |
+                  ./target/debug/laravel-rust-automation serve --host 127.0.0.1 --port 8012 &
+                  SERVER_PID=$!
+                  trap "kill $SERVER_PID || true" EXIT
+                  for i in $(seq 1 30); do
+                    if curl -fsS http://127.0.0.1:8012/health/ready; then break; fi
+                    sleep 0.5
+                  done
+                  npx playwright test --reporter=list
+
     supply-chain:
-        name: Cargo Audit & License Check
+        name: Cargo Audit & MIT License Check
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -79,4 +132,4 @@ jobs:
               with:
                   tool: cargo-audit,cargo-deny
             - run: cargo audit
-            - run: cargo deny check
+            - run: cargo deny check licenses bans sources
