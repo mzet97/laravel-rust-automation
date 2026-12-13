@@ -268,6 +268,123 @@ pub fn summarize_credential(cred: &Credential) -> Value {
     })
 }
 
+/// Structured OAuth2 token payload stored encrypted inside `credential_versions`.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct OAuth2TokenBundle {
+    pub access_token: String,
+    #[serde(default)]
+    pub refresh_token: Option<String>,
+    #[serde(default)]
+    pub token_url: Option<String>,
+    #[serde(default)]
+    pub client_id: Option<String>,
+    #[serde(default)]
+    pub client_secret: Option<String>,
+    #[serde(default)]
+    pub expires_at: Option<i64>,
+    #[serde(default)]
+    pub scopes: Vec<String>,
+}
+
+impl fmt::Debug for OAuth2TokenBundle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OAuth2TokenBundle")
+            .field("access_token", &"[REDACTED]")
+            .field(
+                "refresh_token",
+                &self.refresh_token.as_ref().map(|_| "[REDACTED]"),
+            )
+            .field("token_url", &self.token_url)
+            .field("expires_at", &self.expires_at)
+            .field("scopes", &self.scopes)
+            .finish()
+    }
+}
+
+impl OAuth2TokenBundle {
+    pub fn is_expired(&self, now_secs: i64, skew_secs: i64) -> bool {
+        self.expires_at
+            .is_some_and(|exp| now_secs + skew_secs >= exp)
+    }
+}
+
+/// Refreshes an OAuth2 token bundle through the DNS-pinned SSRF guard and rotates
+/// the credential version in PostgreSQL atomically.
+pub async fn refresh_oauth2_token(
+    organization_id: i64,
+    credential_id: i64,
+    actor_user_id: i64,
+) -> laravel::Result<OAuth2TokenBundle> {
+    let secret = decrypt_for_organization(organization_id, credential_id)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("OAuth2 credential not found or revoked"))?;
+
+    let mut bundle: OAuth2TokenBundle = serde_json::from_str(secret.expose())
+        .map_err(|e| laravel::Error::msg(format!("invalid OAuth2 bundle JSON: {e}")))?;
+
+    let token_url = bundle
+        .token_url
+        .clone()
+        .ok_or_else(|| laravel::Error::msg("OAuth2 bundle missing token_url"))?;
+    let refresh_token = bundle
+        .refresh_token
+        .clone()
+        .ok_or_else(|| laravel::Error::msg("OAuth2 bundle missing refresh_token"))?;
+
+    let allowlist = crate::automation::security::ssrf::allowlist_from_env();
+    let client = crate::automation::security::ssrf::build_pinned_client(
+        &token_url,
+        std::time::Duration::from_secs(15),
+        &allowlist,
+    )
+    .await
+    .map_err(|e| laravel::Error::msg(e.to_string()))?;
+
+    let mut payload = serde_json::Map::new();
+    payload.insert("grant_type".into(), Value::String("refresh_token".into()));
+    payload.insert("refresh_token".into(), Value::String(refresh_token));
+    if let Some(cid) = &bundle.client_id {
+        payload.insert("client_id".into(), Value::String(cid.clone()));
+    }
+    if let Some(csec) = &bundle.client_secret {
+        payload.insert("client_secret".into(), Value::String(csec.clone()));
+    }
+
+    let response = client
+        .post(&token_url)
+        .json(Value::Object(payload))
+        .await
+        .map_err(|e| laravel::Error::msg(format!("OAuth2 refresh request failed: {e}")))?;
+
+    if !response.status().is_success() {
+        return Err(laravel::Error::msg(format!(
+            "OAuth2 token endpoint returned HTTP {}",
+            response.status().as_u16()
+        )));
+    }
+
+    let body: Value = serde_json::from_str(&response.text())
+        .map_err(|e| laravel::Error::msg(format!("invalid OAuth2 refresh response JSON: {e}")))?;
+
+    let new_access = body
+        .get("access_token")
+        .and_then(Value::as_str)
+        .ok_or_else(|| laravel::Error::msg("OAuth2 refresh response missing access_token"))?;
+
+    bundle.access_token = new_access.to_string();
+    if let Some(new_refresh) = body.get("refresh_token").and_then(Value::as_str) {
+        bundle.refresh_token = Some(new_refresh.to_string());
+    }
+    if let Some(expires_in) = body.get("expires_in").and_then(Value::as_i64) {
+        bundle.expires_at = Some(laravel::now().timestamp().as_second() + expires_in);
+    }
+
+    let serialized = serde_json::to_string(&bundle)?;
+    rotate_credential(organization_id, credential_id, actor_user_id, &serialized).await?;
+
+    Ok(bundle)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

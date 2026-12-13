@@ -1,3 +1,4 @@
+pub mod automation_cli;
 pub mod dispatch_schedules;
 
 use laravel::schedule::{self, Schedule};

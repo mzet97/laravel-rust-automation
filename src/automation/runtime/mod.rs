@@ -132,6 +132,13 @@ impl NodeRegistry {
         registry.register(flow_nodes::LoopNode);
         registry.register(flow_nodes::SubWorkflowNode);
         registry.register(flow_nodes::StopErrorNode);
+        registry.register(crate::automation::integrations::EmailNode);
+        registry.register(crate::automation::integrations::PostgresQueryNode);
+        registry.register(crate::automation::integrations::RedisCommandNode);
+        registry.register(crate::automation::integrations::GitHubNode);
+        registry.register(crate::automation::integrations::SlackNode);
+        registry.register(crate::automation::integrations::GoogleSheetsNode);
+        crate::automation::sdk::apply_registered_extensions(&mut registry);
         registry
     }
 

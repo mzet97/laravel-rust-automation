@@ -58,6 +58,15 @@ pub struct RetryPolicy {
     pub backoff_seconds: Vec<u32>,
 }
 
+impl Default for RetryPolicy {
+    fn default() -> Self {
+        Self {
+            max_attempts: 1,
+            backoff_seconds: vec![1],
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ExecutionPolicies {
     #[serde(default = "default_max_execution_seconds")]
