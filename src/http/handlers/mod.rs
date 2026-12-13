@@ -8,6 +8,7 @@ pub mod execution_cancellations;
 pub mod health;
 pub mod human_approvals;
 pub mod mfa;
+pub mod n8n_imports;
 pub mod organization_invitations;
 pub mod organization_members;
 pub mod organization_switches;

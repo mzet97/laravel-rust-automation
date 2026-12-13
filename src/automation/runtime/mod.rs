@@ -1,3 +1,4 @@
+pub mod data_nodes;
 pub mod flow_nodes;
 pub mod nodes;
 
@@ -146,6 +147,8 @@ impl NodeRegistry {
         registry.register(crate::automation::ai::nodes::ExtractNode);
         registry.register(crate::automation::ai::nodes::RagQueryNode);
         registry.register(crate::automation::ai::nodes::AiAgentNode);
+        data_nodes::register_data_nodes(&mut registry);
+        registry.register(crate::automation::sandbox::wasm::WasmSandboxNode);
         crate::automation::sdk::apply_registered_extensions(&mut registry);
         registry
     }
