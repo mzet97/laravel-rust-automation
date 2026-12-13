@@ -435,6 +435,7 @@ async fn end_to_end_http_retry_idempotency_branching_and_postgres_recovery(
             workflow_version_id: version.id,
             execution_id: execution.id,
             input_json,
+            nesting_depth: 0,
         })
         .await;
 
@@ -609,6 +610,7 @@ async fn ssrf_and_redirects_fail_fatally_without_retrying(app: Application) -> l
                 workflow_version_id: version.id,
                 execution_id: execution.id,
                 input_json: "{}".to_string(),
+                nesting_depth: 0,
             })
             .await;
 
@@ -699,11 +701,28 @@ async fn cross_tenant_workflows_and_executions_return_404_and_rbac_is_enforced(
         .await
         .assert_redirect();
 
-    // Public node catalog API exposes all 5 built-in nodes.
-    app.get("/api/v1/nodes")
-        .await
-        .assert_ok()
-        .assert_json_count_at("data", 5);
+    // Public node catalog API exposes all core M2 nodes (and grows with later milestones).
+    let nodes_res = app.get("/api/v1/nodes").await;
+    nodes_res.assert_ok();
+    let nodes_json = nodes_res.json();
+    let catalog = nodes_json["data"]
+        .as_array()
+        .expect("nodes data array")
+        .iter()
+        .filter_map(|n| n.get("id").and_then(serde_json::Value::as_str))
+        .collect::<Vec<_>>();
+    for required in [
+        "trigger.manual",
+        "data.set_fields",
+        "data.json_transform",
+        "logic.if",
+        "network.http_request",
+    ] {
+        assert!(
+            catalog.contains(&required),
+            "expected `{required}` in /api/v1/nodes catalog"
+        );
+    }
 
     Ok(())
 }

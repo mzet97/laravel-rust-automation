@@ -221,6 +221,25 @@ pub async fn execute_workflow(
     actor_user_id: i64,
     input: Value,
 ) -> laravel::Result<ExecuteOutcome> {
+    execute_workflow_with_trigger(
+        organization_id,
+        workflow_id,
+        Some(actor_user_id),
+        "manual",
+        input,
+        0,
+    )
+    .await
+}
+
+pub async fn execute_workflow_with_trigger(
+    organization_id: i64,
+    workflow_id: i64,
+    actor_user_id: Option<i64>,
+    trigger_kind: &str,
+    input: Value,
+    nesting_depth: u8,
+) -> laravel::Result<ExecuteOutcome> {
     let Some(wf) = Workflow::first_where(
         Workflow::id.eq(workflow_id) & Workflow::organization_id.eq(organization_id),
     )
@@ -239,9 +258,9 @@ pub async fn execute_workflow(
         organization_id: organization_id,
         workflow_id: workflow_id,
         workflow_version_id: version_id,
-        trigger_kind: "manual".to_string(),
+        trigger_kind: trigger_kind.to_string(),
         status: ExecutionStatus::Queued.as_str().to_string(),
-        triggered_by_user_id: Some(actor_user_id),
+        triggered_by_user_id: actor_user_id,
         input_json: input_json.clone(),
     })
     .await?;
@@ -252,11 +271,13 @@ pub async fn execute_workflow(
         workflow_version_id: version_id,
         execution_id: execution.id,
         input_json,
+        nesting_depth,
     }
     .start()
     .attribute("organization_id", organization_id.to_string())
     .attribute("workflow_id", workflow_id.to_string())
     .attribute("execution_id", execution.id.to_string())
+    .attribute("trigger_kind", trigger_kind.to_string())
     .await?;
 
     let now = laravel::now().timestamp();
@@ -270,7 +291,7 @@ pub async fn execute_workflow(
     .await?;
 
     crate::actions::audit::record(
-        Some(actor_user_id),
+        actor_user_id,
         Some(organization_id),
         "workflow.executed",
         "workflow_execution",
@@ -278,6 +299,7 @@ pub async fn execute_workflow(
         Some(json!({
             "workflow_id": workflow_id,
             "workflow_version_id": version_id,
+            "trigger_kind": trigger_kind,
             "run_id": run_id.to_string(),
         })),
     )

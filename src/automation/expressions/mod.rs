@@ -482,7 +482,7 @@ impl Parser {
 
     fn parse_coalesce(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_or(depth + 1)?;
+        let mut left = self.parse_or(depth)?;
         while matches!(self.peek(), Some(Token::NullCoalesce)) {
             self.next();
             let right = self.parse_or(depth + 1)?;
@@ -493,7 +493,7 @@ impl Parser {
 
     fn parse_or(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_and(depth + 1)?;
+        let mut left = self.parse_and(depth)?;
         while matches!(self.peek(), Some(Token::OrOr)) {
             self.next();
             let right = self.parse_and(depth + 1)?;
@@ -504,7 +504,7 @@ impl Parser {
 
     fn parse_and(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_equality(depth + 1)?;
+        let mut left = self.parse_equality(depth)?;
         while matches!(self.peek(), Some(Token::AndAnd)) {
             self.next();
             let right = self.parse_equality(depth + 1)?;
@@ -515,7 +515,7 @@ impl Parser {
 
     fn parse_equality(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_comparison(depth + 1)?;
+        let mut left = self.parse_comparison(depth)?;
         loop {
             let op = match self.peek() {
                 Some(Token::EqEq) => BinOp::Eq,
@@ -531,7 +531,7 @@ impl Parser {
 
     fn parse_comparison(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_term(depth + 1)?;
+        let mut left = self.parse_term(depth)?;
         loop {
             let op = match self.peek() {
                 Some(Token::Lt) => BinOp::Lt,
@@ -549,7 +549,7 @@ impl Parser {
 
     fn parse_term(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_factor(depth + 1)?;
+        let mut left = self.parse_factor(depth)?;
         loop {
             let op = match self.peek() {
                 Some(Token::Plus) => BinOp::Add,
@@ -565,7 +565,7 @@ impl Parser {
 
     fn parse_factor(&mut self, depth: usize) -> Result<Expr, ExpressionError> {
         Self::check_depth(depth)?;
-        let mut left = self.parse_unary(depth + 1)?;
+        let mut left = self.parse_unary(depth)?;
         loop {
             let op = match self.peek() {
                 Some(Token::Star) => BinOp::Mul,
@@ -590,7 +590,7 @@ impl Parser {
                 self.next();
                 Ok(Expr::UnaryNeg(Box::new(self.parse_unary(depth + 1)?)))
             }
-            _ => self.parse_primary(depth + 1),
+            _ => self.parse_primary(depth),
         }
     }
 

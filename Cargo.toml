@@ -15,7 +15,9 @@ categories = ["web-programming", "development-tools"]
 name = "app"
 
 [dependencies]
+cronexpr = "1.7"
 hex = "0.4"
+hmac = "0.13"
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "opentelemetry"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }

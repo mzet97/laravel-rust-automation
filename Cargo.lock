@@ -1725,7 +1725,9 @@ dependencies = [
 name = "laravel-rust-automation"
 version = "0.1.0"
 dependencies = [
+ "cronexpr",
  "hex",
+ "hmac",
  "laravel-rust",
  "mimalloc",
  "serde",

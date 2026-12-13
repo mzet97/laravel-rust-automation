@@ -4,9 +4,10 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     audit_logs, auth, credential_rotations, credentials, dashboard, execution_cancellations,
-    health, mfa, organization_invitations, organization_members, organization_switches,
-    organizations, preferences, templates, welcome, workflow_executions, workflow_exports,
-    workflow_imports, workflow_publications, workflow_validations, workflows,
+    health, human_approvals, mfa, organization_invitations, organization_members,
+    organization_switches, organizations, preferences, templates, welcome, workflow_executions,
+    workflow_exports, workflow_imports, workflow_publications, workflow_triggers,
+    workflow_validations, workflows,
 };
 use crate::http::middleware::throttle_mfa;
 
@@ -109,6 +110,24 @@ pub fn routes(route: &mut Router) {
         route.post(
             "/workflows/{workflow_id}/executions",
             workflow_executions::store,
+        );
+        route.post(
+            "/workflows/{workflow_id}/webhooks",
+            workflow_triggers::store_webhook,
+        );
+        route.post(
+            "/workflows/{workflow_id}/schedules",
+            workflow_triggers::store_schedule,
+        );
+        route.post(
+            "/workflows/{workflow_id}/events",
+            workflow_triggers::store_domain_event,
+        );
+
+        route.get("/approvals", human_approvals::index);
+        route.post(
+            "/approvals/{approval_id}/decisions",
+            human_approvals::decide,
         );
 
         route.get("/templates", templates::index);

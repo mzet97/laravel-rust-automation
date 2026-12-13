@@ -1,3 +1,4 @@
+pub mod flow_nodes;
 pub mod nodes;
 
 use std::collections::BTreeMap;
@@ -119,6 +120,18 @@ impl NodeRegistry {
         registry.register(nodes::JsonTransformNode);
         registry.register(nodes::IfNode);
         registry.register(nodes::HttpRequestNode);
+        registry.register(flow_nodes::WebhookTriggerNode);
+        registry.register(flow_nodes::ScheduleTriggerNode);
+        registry.register(flow_nodes::DomainEventTriggerNode);
+        registry.register(flow_nodes::SwitchNode);
+        registry.register(flow_nodes::FilterNode);
+        registry.register(flow_nodes::SplitNode);
+        registry.register(flow_nodes::MergeNode);
+        registry.register(flow_nodes::WaitNode);
+        registry.register(flow_nodes::HumanApprovalNode);
+        registry.register(flow_nodes::LoopNode);
+        registry.register(flow_nodes::SubWorkflowNode);
+        registry.register(flow_nodes::StopErrorNode);
         registry
     }
 

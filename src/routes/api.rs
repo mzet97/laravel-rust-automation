@@ -1,7 +1,9 @@
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::automation::runtime::NodeRegistry;
+use crate::http::handlers::webhooks;
 
 pub fn routes(route: &mut Router) {
     route.get("/version", async || {
@@ -15,4 +17,8 @@ pub fn routes(route: &mut Router) {
         let catalog = NodeRegistry::with_builtin_nodes().catalog();
         Json(json!({ "data": catalog }))
     });
+
+    route
+        .post("/webhooks/{path_token}", webhooks::ingest)
+        .middleware(Throttle::per_minute(120).bucket("webhook-ingest"));
 }
