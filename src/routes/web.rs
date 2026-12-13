@@ -3,11 +3,11 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, credential_rotations, credentials, dashboard, execution_cancellations,
-    health, human_approvals, mfa, organization_invitations, organization_members,
-    organization_switches, organizations, preferences, templates, welcome, workflow_executions,
-    workflow_exports, workflow_imports, workflow_publications, workflow_triggers,
-    workflow_validations, workflows,
+    ai_workflows, audit_logs, auth, credential_rotations, credentials, dashboard,
+    execution_cancellations, health, human_approvals, mfa, organization_invitations,
+    organization_members, organization_switches, organizations, preferences, templates, welcome,
+    workflow_executions, workflow_exports, workflow_imports, workflow_publications,
+    workflow_triggers, workflow_validations, workflows,
 };
 use crate::http::middleware::throttle_mfa;
 
@@ -95,6 +95,7 @@ pub fn routes(route: &mut Router) {
         route.get("/workflows", workflows::index);
         route.post("/workflows", workflows::store);
         route.post("/workflows/import", workflow_imports::store);
+        route.post("/workflows/ai-draft", ai_workflows::store);
         route.get("/workflows/{workflow_id}", workflows::show);
         route.put("/workflows/{workflow_id}", workflows::update);
         route.delete("/workflows/{workflow_id}", workflows::destroy);

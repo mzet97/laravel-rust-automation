@@ -1,3 +1,4 @@
+pub mod ai_workflows;
 pub mod audit_logs;
 pub mod auth;
 pub mod credential_rotations;

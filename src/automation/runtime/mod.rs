@@ -138,6 +138,14 @@ impl NodeRegistry {
         registry.register(crate::automation::integrations::GitHubNode);
         registry.register(crate::automation::integrations::SlackNode);
         registry.register(crate::automation::integrations::GoogleSheetsNode);
+        registry.register(crate::automation::ai::nodes::LlmCompletionNode);
+        registry.register(crate::automation::ai::nodes::StructuredOutputNode);
+        registry.register(crate::automation::ai::nodes::EmbeddingsNode);
+        registry.register(crate::automation::ai::nodes::ClassifyNode);
+        registry.register(crate::automation::ai::nodes::SummarizeNode);
+        registry.register(crate::automation::ai::nodes::ExtractNode);
+        registry.register(crate::automation::ai::nodes::RagQueryNode);
+        registry.register(crate::automation::ai::nodes::AiAgentNode);
         crate::automation::sdk::apply_registered_extensions(&mut registry);
         registry
     }
