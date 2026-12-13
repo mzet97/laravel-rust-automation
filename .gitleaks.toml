@@ -1,0 +1,8 @@
+title = "Laravel Rust Automation Gitleaks Policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow clearly synthetic non-secret fixture strings strictly inside automated tests and local benchmark code"
+paths = ['''^tests/''', '''^src/bin/runtime_bench\.rs$''', '''^src/support/vault\.rs$''']

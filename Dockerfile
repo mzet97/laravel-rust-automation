@@ -6,8 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.json vite.config.ts ./
 RUN npm ci
 COPY resources/ resources/
-COPY public/ public/
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 # Stage 2: Build Rust release binary
 FROM rust:1.100-slim-bookworm AS rust-builder
@@ -18,7 +17,7 @@ COPY src/ src/
 COPY database/ database/
 COPY resources/views/ resources/views/
 COPY --from=frontend-builder /app/public/build public/build
-RUN cargo build --release --locked
+RUN cargo build --release --locked --bin laravel-rust-automation
 
 # Stage 3: Minimal non-root runtime image (no Node.js, no Rust toolchain)
 FROM debian:bookworm-slim AS runtime
