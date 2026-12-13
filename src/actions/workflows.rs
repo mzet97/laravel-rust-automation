@@ -331,3 +331,379 @@ pub async fn cancel_execution(
 
     Ok(true)
 }
+
+pub const MAX_IMPORT_BYTES: usize = 256 * 1024;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct WorkflowExportBundle {
+    pub format_version: u32,
+    pub name: String,
+    pub description: Option<String>,
+    pub definition: WorkflowDefinition,
+}
+
+pub async fn export_workflow(
+    organization_id: i64,
+    workflow_id: i64,
+) -> laravel::Result<Option<WorkflowExportBundle>> {
+    let Some(wf) = Workflow::first_where(
+        Workflow::id.eq(workflow_id) & Workflow::organization_id.eq(organization_id),
+    )
+    .await?
+    else {
+        return Ok(None);
+    };
+
+    let mut definition: WorkflowDefinition = serde_json::from_str(&wf.draft_definition_json)
+        .unwrap_or_else(|_| default_draft_definition());
+
+    // Security invariant (SEC-301): never export credential IDs or secret payloads.
+    for node in &mut definition.nodes {
+        node.credential_id = None;
+    }
+
+    Ok(Some(WorkflowExportBundle {
+        format_version: 1,
+        name: wf.name,
+        description: wf.description,
+        definition,
+    }))
+}
+
+pub enum ImportOutcome {
+    ValidationFailed(Vec<ValidationIssue>),
+    Imported(Box<Workflow>),
+}
+
+pub async fn import_workflow(
+    organization_id: i64,
+    actor_user_id: i64,
+    raw_json: &str,
+    name_override: Option<&str>,
+) -> laravel::Result<ImportOutcome> {
+    if raw_json.len() > MAX_IMPORT_BYTES {
+        return Ok(ImportOutcome::ValidationFailed(vec![ValidationIssue {
+            code: "import_too_large".into(),
+            path: "$".into(),
+            message: format!("Import JSON exceeds maximum size of {MAX_IMPORT_BYTES} bytes."),
+        }]));
+    }
+
+    let (name, description, mut definition) = if let Ok(bundle) =
+        serde_json::from_str::<WorkflowExportBundle>(raw_json)
+    {
+        if bundle.format_version != 1 {
+            return Ok(ImportOutcome::ValidationFailed(vec![ValidationIssue {
+                code: "unsupported_export_format".into(),
+                path: "format_version".into(),
+                message: format!(
+                    "Unsupported export format_version {}; expected 1.",
+                    bundle.format_version
+                ),
+            }]));
+        }
+        (bundle.name, bundle.description, bundle.definition)
+    } else if let Ok(def) = serde_json::from_str::<WorkflowDefinition>(raw_json) {
+        ("Imported Workflow".to_string(), None, def)
+    } else {
+        return Ok(ImportOutcome::ValidationFailed(vec![ValidationIssue {
+            code: "invalid_import_json".into(),
+            path: "$".into(),
+            message: "Import payload is not a valid Laravel Rust Automation JSON bundle.".into(),
+        }]));
+    };
+
+    // Strip any imported credential IDs so cross-tenant references can never bind.
+    for node in &mut definition.nodes {
+        node.credential_id = None;
+    }
+
+    let registry = NodeRegistry::with_builtin_nodes();
+    if let Err(issues) = crate::automation::graph::validator::validate_graph(&definition, &registry)
+    {
+        return Ok(ImportOutcome::ValidationFailed(issues));
+    }
+
+    let final_name = name_override
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&name);
+    let canonical = serde_json::to_string_pretty(&definition)?;
+
+    let wf = create_workflow(
+        organization_id,
+        actor_user_id,
+        final_name,
+        description.as_deref(),
+        Some(&canonical),
+    )
+    .await?;
+
+    crate::actions::audit::record(
+        Some(actor_user_id),
+        Some(organization_id),
+        "workflow.imported",
+        "workflow",
+        Some(wf.id),
+        Some(json!({ "name": wf.name, "status": "draft" })),
+    )
+    .await?;
+
+    Ok(ImportOutcome::Imported(Box::new(wf)))
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct WorkflowTemplate {
+    pub slug: &'static str,
+    pub name: &'static str,
+    pub category: &'static str,
+    pub description: &'static str,
+    pub definition: WorkflowDefinition,
+}
+
+pub fn builtin_templates() -> Vec<WorkflowTemplate> {
+    use crate::automation::graph::{EdgeSpec, NodePosition, NodeSpec, RetryPolicy};
+
+    vec![
+        WorkflowTemplate {
+            slug: "order-approval-triage",
+            name: "Order Approval Triage",
+            category: "Operations",
+            description: "Normalizes incoming order input, evaluates an approval threshold via IF, and sets the routing decision on each branch.",
+            definition: WorkflowDefinition {
+                schema_version: 1,
+                nodes: vec![
+                    NodeSpec {
+                        id: "trigger_1".into(),
+                        node_type: "trigger.manual".into(),
+                        version: 1,
+                        label: Some("Manual Trigger".into()),
+                        config: json!({ "default_input": { "order_id": 1001, "amount": 250 } }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 60.0, y: 140.0 }),
+                    },
+                    NodeSpec {
+                        id: "transform_1".into(),
+                        node_type: "data.json_transform".into(),
+                        version: 1,
+                        label: Some("Normalize Order".into()),
+                        config: json!({
+                            "template": {
+                                "order_id": "{{ input.order_id }}",
+                                "amount": "{{ input.amount }}",
+                                "high_value": "{{ input.amount >= 100 }}"
+                            }
+                        }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 320.0, y: 140.0 }),
+                    },
+                    NodeSpec {
+                        id: "if_1".into(),
+                        node_type: "logic.if".into(),
+                        version: 1,
+                        label: Some("High Value?".into()),
+                        config: json!({ "condition": "nodes.transform_1.output.high_value == true" }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 580.0, y: 140.0 }),
+                    },
+                    NodeSpec {
+                        id: "branch_priority".into(),
+                        node_type: "data.set_fields".into(),
+                        version: 1,
+                        label: Some("Priority Queue".into()),
+                        config: json!({
+                            "keep_existing": false,
+                            "fields": { "queue": "priority", "order_id": "{{ nodes.transform_1.output.order_id }}" }
+                        }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 860.0, y: 50.0 }),
+                    },
+                    NodeSpec {
+                        id: "branch_standard".into(),
+                        node_type: "data.set_fields".into(),
+                        version: 1,
+                        label: Some("Standard Queue".into()),
+                        config: json!({
+                            "keep_existing": false,
+                            "fields": { "queue": "standard", "order_id": "{{ nodes.transform_1.output.order_id }}" }
+                        }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 860.0, y: 230.0 }),
+                    },
+                ],
+                edges: vec![
+                    EdgeSpec {
+                        source: "trigger_1".into(),
+                        source_port: "output".into(),
+                        target: "transform_1".into(),
+                        target_port: "input".into(),
+                    },
+                    EdgeSpec {
+                        source: "transform_1".into(),
+                        source_port: "output".into(),
+                        target: "if_1".into(),
+                        target_port: "input".into(),
+                    },
+                    EdgeSpec {
+                        source: "if_1".into(),
+                        source_port: "true".into(),
+                        target: "branch_priority".into(),
+                        target_port: "input".into(),
+                    },
+                    EdgeSpec {
+                        source: "if_1".into(),
+                        source_port: "false".into(),
+                        target: "branch_standard".into(),
+                        target_port: "input".into(),
+                    },
+                ],
+                policies: Default::default(),
+            },
+        },
+        WorkflowTemplate {
+            slug: "http-enrichment-pipeline",
+            name: "SSRF-Safe HTTP Enrichment",
+            category: "Integrations",
+            description: "Fetches JSON from an external HTTPS API with retry policy, transforms fields, and routes based on status.",
+            definition: WorkflowDefinition {
+                schema_version: 1,
+                nodes: vec![
+                    NodeSpec {
+                        id: "trigger_1".into(),
+                        node_type: "trigger.manual".into(),
+                        version: 1,
+                        label: Some("Manual Trigger".into()),
+                        config: json!({}),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 60.0, y: 120.0 }),
+                    },
+                    NodeSpec {
+                        id: "http_1".into(),
+                        node_type: "network.http_request".into(),
+                        version: 1,
+                        label: Some("Fetch External API".into()),
+                        config: json!({
+                            "method": "GET",
+                            "url": "https://api.example.com/status"
+                        }),
+                        credential_id: None,
+                        retry: Some(RetryPolicy {
+                            max_attempts: 3,
+                            backoff_seconds: vec![5, 15],
+                        }),
+                        timeout_seconds: Some(15),
+                        position: Some(NodePosition { x: 340.0, y: 120.0 }),
+                    },
+                    NodeSpec {
+                        id: "set_1".into(),
+                        node_type: "data.set_fields".into(),
+                        version: 1,
+                        label: Some("Format Summary".into()),
+                        config: json!({
+                            "keep_existing": false,
+                            "fields": { "status": "{{ nodes.http_1.output.status }}", "ok": "{{ nodes.http_1.output.ok }}" }
+                        }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 620.0, y: 120.0 }),
+                    },
+                ],
+                edges: vec![
+                    EdgeSpec {
+                        source: "trigger_1".into(),
+                        source_port: "output".into(),
+                        target: "http_1".into(),
+                        target_port: "input".into(),
+                    },
+                    EdgeSpec {
+                        source: "http_1".into(),
+                        source_port: "output".into(),
+                        target: "set_1".into(),
+                        target_port: "input".into(),
+                    },
+                ],
+                policies: Default::default(),
+            },
+        },
+        WorkflowTemplate {
+            slug: "data-normalization",
+            name: "Customer Record Normalization",
+            category: "Data",
+            description: "Cleans and standardizes customer email and display fields using safe built-in expressions.",
+            definition: WorkflowDefinition {
+                schema_version: 1,
+                nodes: vec![
+                    NodeSpec {
+                        id: "trigger_1".into(),
+                        node_type: "trigger.manual".into(),
+                        version: 1,
+                        label: Some("Manual Trigger".into()),
+                        config: json!({ "default_input": { "email": "  Alice@Example.COM  ", "tier": "pro" } }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 60.0, y: 120.0 }),
+                    },
+                    NodeSpec {
+                        id: "transform_1".into(),
+                        node_type: "data.json_transform".into(),
+                        version: 1,
+                        label: Some("Normalize Fields".into()),
+                        config: json!({
+                            "template": {
+                                "email": "{{ lower(trim(input.email)) }}",
+                                "tier": "{{ upper(input.tier ?? 'free') }}"
+                            }
+                        }),
+                        credential_id: None,
+                        retry: None,
+                        timeout_seconds: None,
+                        position: Some(NodePosition { x: 360.0, y: 120.0 }),
+                    },
+                ],
+                edges: vec![EdgeSpec {
+                    source: "trigger_1".into(),
+                    source_port: "output".into(),
+                    target: "transform_1".into(),
+                    target_port: "input".into(),
+                }],
+                policies: Default::default(),
+            },
+        },
+    ]
+}
+
+pub async fn install_template(
+    organization_id: i64,
+    actor_user_id: i64,
+    slug: &str,
+) -> laravel::Result<Option<Workflow>> {
+    let Some(tpl) = builtin_templates().into_iter().find(|t| t.slug == slug) else {
+        return Ok(None);
+    };
+
+    let def_json = serde_json::to_string_pretty(&tpl.definition)?;
+    let wf = create_workflow(
+        organization_id,
+        actor_user_id,
+        tpl.name,
+        Some(tpl.description),
+        Some(&def_json),
+    )
+    .await?;
+
+    Ok(Some(wf))
+}

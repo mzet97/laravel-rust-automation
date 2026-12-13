@@ -3,9 +3,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::automation::runtime::NodeRegistry;
-use crate::models::{User, Workflow, WorkflowExecution, WorkflowVersion};
+use crate::models::{
+    Credential, NodeExecution, User, Workflow, WorkflowExecution, WorkflowVersion,
+};
 use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
+use crate::support::vault;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -90,7 +93,7 @@ pub async fn show(
         laravel::abort!(404);
     };
 
-    let (versions, executions) = tokio::try_join!(
+    let (versions, executions, credentials) = tokio::try_join!(
         WorkflowVersion::query()
             .filter(
                 WorkflowVersion::organization_id.eq(ctx.organization.id)
@@ -106,8 +109,33 @@ pub async fn show(
             .order_by(WorkflowExecution::id.desc())
             .limit(20)
             .get(),
+        Credential::query()
+            .filter(
+                Credential::organization_id.eq(ctx.organization.id)
+                    & Credential::revoked_at.is_null(),
+            )
+            .order_by(Credential::name.asc())
+            .get(),
     )?;
 
+    let latest_execution = executions.first().cloned();
+    let latest_node_executions = if let Some(ref latest) = latest_execution {
+        NodeExecution::query()
+            .filter(
+                NodeExecution::organization_id.eq(ctx.organization.id)
+                    & NodeExecution::execution_id.eq(latest.id),
+            )
+            .order_by(NodeExecution::id.asc())
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
+
+    let credential_summaries: Vec<serde_json::Value> = credentials
+        .iter()
+        .map(vault::summarize_credential)
+        .collect();
     let catalog = NodeRegistry::with_builtin_nodes().catalog();
 
     Ok(inertia::render(
@@ -116,6 +144,9 @@ pub async fn show(
             "workflow" => workflow,
             "versions" => versions,
             "executions" => executions,
+            "latestExecution" => latest_execution,
+            "latestNodeExecutions" => latest_node_executions,
+            "credentials" => credential_summaries,
             "nodeCatalog" => catalog,
             "canUpdate" => ctx.allows(Permission::WorkflowsUpdate),
             "canPublish" => ctx.allows(Permission::WorkflowsPublish),

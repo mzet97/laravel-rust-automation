@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     audit_logs, auth, credential_rotations, credentials, dashboard, execution_cancellations,
     health, mfa, organization_invitations, organization_members, organization_switches,
-    organizations, preferences, welcome, workflow_executions, workflow_publications, workflows,
+    organizations, preferences, templates, welcome, workflow_executions, workflow_exports,
+    workflow_imports, workflow_publications, workflow_validations, workflows,
 };
 use crate::http::middleware::throttle_mfa;
 
@@ -92,9 +93,15 @@ pub fn routes(route: &mut Router) {
 
         route.get("/workflows", workflows::index);
         route.post("/workflows", workflows::store);
+        route.post("/workflows/import", workflow_imports::store);
         route.get("/workflows/{workflow_id}", workflows::show);
         route.put("/workflows/{workflow_id}", workflows::update);
         route.delete("/workflows/{workflow_id}", workflows::destroy);
+        route.get("/workflows/{workflow_id}/export", workflow_exports::show);
+        route.post(
+            "/workflows/{workflow_id}/validations",
+            workflow_validations::store,
+        );
         route.post(
             "/workflows/{workflow_id}/publications",
             workflow_publications::store,
@@ -103,6 +110,9 @@ pub fn routes(route: &mut Router) {
             "/workflows/{workflow_id}/executions",
             workflow_executions::store,
         );
+
+        route.get("/templates", templates::index);
+        route.post("/templates/{slug}/install", templates::store);
 
         route.get("/executions", workflow_executions::index);
         route.get("/executions/{execution_id}", workflow_executions::show);

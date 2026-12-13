@@ -4,6 +4,7 @@ const MESSAGES = {
     'en-US': {
         'nav.dashboard': 'Dashboard',
         'nav.workflows': 'Workflows',
+        'nav.templates': 'Templates',
         'nav.executions': 'Executions',
         'nav.organizations': 'Organizations',
         'nav.credentials': 'Credentials Vault',
@@ -31,6 +32,7 @@ const MESSAGES = {
     'pt-BR': {
         'nav.dashboard': 'Painel',
         'nav.workflows': 'Workflows',
+        'nav.templates': 'Templates',
         'nav.executions': 'Execuções',
         'nav.organizations': 'Organizações',
         'nav.credentials': 'Cofre de Credenciais',

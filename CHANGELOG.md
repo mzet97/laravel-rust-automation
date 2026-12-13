@@ -4,6 +4,11 @@ All notable changes to **Laravel Rust Automation** are documented in this file.
 
 ## [Unreleased]
 
+### Added (M3 — Automation Studio)
+- Built visual React Flow (`@xyflow/react`) Automation Studio (`resources/js/automation/`) with searchable/filterable node catalog, custom typed Automation nodes/ports, minimap, controls, undo/redo stack, deterministic DAG auto-layout, schema-driven node configuration panel, vaulted credential selector, live execution I/O inspector, and JSON toggle.
+- Added secret-free workflow JSON export (`GET /workflows/{id}/export`), validated draft-only import stripping foreign credentials (`POST /workflows/import`), live validation endpoint (`POST /workflows/{id}/validations`), and installable starter templates (`GET /templates`, `POST /templates/{slug}/install`).
+- Added Rust Studio tests (`tests/automation_studio.rs`) and live Chromium Playwright E2E test (`e2e/mvp-studio.spec.ts`) passing end-to-end against PostgreSQL 17.
+
 ### Added (M2 — Automation Runtime)
 - Added migration `000008` and domain models (`Workflow`, `WorkflowVersion`, `WorkflowExecution`, `NodeExecution`).
 - Implemented versioned declarative DAG schema (`v1`, JSON Schema contract) and strict backend DAG validator (`src/automation/graph/validator.rs`: Kahn topological sort, cycle rejection, complexity limits, port/node validation, expression validation, and tenant credential ownership check).
