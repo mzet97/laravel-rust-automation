@@ -22,7 +22,7 @@ RUN cargo build --release --locked --bin laravel-rust-automation
 # Stage 3: Minimal non-root runtime image (no Node.js, no Rust toolchain)
 FROM debian:bookworm-slim AS runtime
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 automation \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin automation
 

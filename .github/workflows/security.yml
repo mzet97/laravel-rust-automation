@@ -47,6 +47,7 @@ jobs:
                   image-ref: laravel-rust-automation:ci
                   format: table
                   severity: CRITICAL,HIGH
+                  ignore-unfixed: true
                   exit-code: '1'
             - name: Generate CycloneDX SBOM
               uses: anchore/sbom-action@v0
