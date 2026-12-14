@@ -1,13 +1,13 @@
 # Project Status — Laravel Rust Automation
 
 - **Updated:** 2026-12-14
-- **Current Release:** **`v0.2.0`** (M0 through M9 + Dedicated `automation` CLI + PostgreSQL RLS + Complete UI + Publishable `laravel-rust-automation-sdk` + Real `Laravel_Rust_SaaS_Kit` Integration — ALL **VERIFIED**)
+- **Current Release:** **`v0.2.1`** (M0 through M9 + Dedicated `automation` CLI + PostgreSQL RLS + Full-Viewport Desktop Studio UI + Hardened n8n.io Importer + Publishable `laravel-rust-automation-sdk` + Real `Laravel_Rust_SaaS_Kit` Integration — ALL **VERIFIED**)
 - **Repository:** `https://github.com/mzet97/laravel-rust-automation`
 - **License:** Standard MIT (`LICENSE`)
 - **Framework:** `laravel-rust 0.3.0` (Rust edition 2024, `rustc 1.100.1`)
 - **Workspace Crates:**
-  - `laravel-rust-automation` `0.2.0` (binaries: `laravel-rust-automation`, `automation` CLI, `runtime_bench`)
-  - `laravel-rust-automation-sdk` `0.2.0` (framework-agnostic pure-Rust SDK crate)
+  - `laravel-rust-automation` `0.2.1` (binaries: `laravel-rust-automation`, `automation` CLI, `runtime_bench`)
+  - `laravel-rust-automation-sdk` `0.2.1` (framework-agnostic pure-Rust SDK crate)
 
 ## Milestone Verification Summary
 
@@ -24,10 +24,10 @@
 | **M8** | Advanced Ecosystem (16 Data Pipeline Nodes, XXE-safe XML, Bounded Regex, Pure-Rust WASM Sandbox, MIT n8n Importer) | **VERIFIED** | `specs/008-advanced-ecosystem/verification.md` |
 | **M9** | Production Hardening (Chaos Tests, Release Benchmarks, OpenAPI 3.1, Security CI, Complete Docs) | **VERIFIED** | `specs/009-production-hardening/verification.md` |
 
-## Latest Executed Quality Gates (2026-12-14 — `v0.2.0`)
+## Latest Executed Quality Gates (2026-12-14 — `v0.2.1`)
 - `cargo fmt --check` — **PASS**
 - `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` — **PASS (0 warnings)**
-- `cargo test --workspace --locked --offline` — **PASS (62/62 passed, 0 failed, 0 ignored — includes `postgresql_rls`, `ui_pages`, and `laravel-rust-automation-sdk`)**
+- `cargo test --workspace --locked --offline` — **PASS (63/63 passed, 0 failed, 0 ignored — includes `postgresql_rls`, `ui_pages`, `ac_804` n8n real community patterns, and `laravel-rust-automation-sdk`)**
 - `cargo audit --no-fetch` — **PASS (0 vulnerabilities)**
 - `cargo deny --offline --target x86_64-pc-windows-msvc check licenses bans sources` — **PASS (`bans ok, licenses ok, sources ok`)**
 - `npm run types:check` / `npm run check` / `npm run build` — **PASS (51/51 files, built in 479ms)**

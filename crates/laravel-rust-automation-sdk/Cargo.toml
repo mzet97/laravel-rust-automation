@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-automation-sdk"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Framework-agnostic Rust SDK for embedding Laravel Rust Automation workflows, DAG validation, safe expressions, custom nodes, RBAC, and in-process domain actions into any Rust or Laravel for Rust application."

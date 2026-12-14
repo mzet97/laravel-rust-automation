@@ -354,7 +354,7 @@ pub async fn cancel_execution(
     Ok(true)
 }
 
-pub const MAX_IMPORT_BYTES: usize = 256 * 1024;
+pub const MAX_IMPORT_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct WorkflowExportBundle {

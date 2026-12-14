@@ -220,7 +220,27 @@ export default function WorkflowsIndex({ workflows, canCreate, canDelete }: Work
                     </section>
 
                     <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                        <h2 className="text-sm font-medium">n8n Workflow Importer (MIT Conversion Report)</h2>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-sm font-medium">n8n Workflow Importer (MIT Conversion Report)</h2>
+                            <label className="cursor-pointer rounded border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 hover:border-emerald-500">
+                                Upload .json file
+                                <input
+                                    type="file"
+                                    accept=".json,application/json"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        void file.text().then((content) => {
+                                            setN8nJson(content);
+                                            if (!n8nName.trim()) {
+                                                setN8nName(file.name.replace(/\.json$/i, ''));
+                                            }
+                                        });
+                                    }}
+                                />
+                            </label>
+                        </div>
                         <form onSubmit={submitN8nImport} className="mt-3 space-y-3">
                             <input
                                 type="text"
@@ -232,7 +252,7 @@ export default function WorkflowsIndex({ workflows, canCreate, canDelete }: Work
                             <textarea
                                 rows={3}
                                 required
-                                placeholder='{"name":"My n8n flow","nodes":[...],"connections":{...}}'
+                                placeholder="Paste JSON from n8n.io/workflows/ or upload a .json file above..."
                                 value={n8nJson}
                                 onChange={(e) => setN8nJson(e.target.value)}
                                 className="w-full rounded-md border border-zinc-300 bg-zinc-950 p-2 font-mono text-xs text-emerald-300 dark:border-zinc-700"
@@ -242,20 +262,28 @@ export default function WorkflowsIndex({ workflows, canCreate, canDelete }: Work
                                 disabled={n8nBusy || !n8nJson.trim()}
                                 className="rounded-md border border-emerald-500 px-4 py-1.5 text-xs font-medium text-emerald-400 disabled:opacity-50"
                             >
-                                Convert & Import n8n Draft
+                                {n8nBusy ? 'Converting & Validating…' : 'Convert & Import n8n Draft'}
                             </button>
                             {n8nResult && (
-                                <div className="rounded-md border border-zinc-800 bg-zinc-950 p-3 text-xs">
+                                <div className="space-y-2 rounded-md border border-zinc-800 bg-zinc-950 p-3 text-xs">
                                     {n8nResult.error && (
                                         <p className="text-red-400">{n8nResult.message ?? n8nResult.error}</p>
                                     )}
                                     {n8nResult.report && (
-                                        <div className="space-y-1">
-                                            <p className="text-emerald-400">
+                                        <div className="space-y-1.5">
+                                            <p className="font-medium text-emerald-400">
                                                 Converted: {n8nResult.report.converted_nodes.length} · Unsupported:{' '}
-                                                {n8nResult.report.unsupported_nodes.length} · Credentials to configure:{' '}
-                                                {n8nResult.report.credentials_to_configure.length}
+                                                {n8nResult.report.unsupported_nodes.length} · Credentials:{' '}
+                                                {n8nResult.report.credentials_to_configure.length} · JS Expressions:{' '}
+                                                {n8nResult.report.unconverted_expressions.length}
                                             </p>
+                                            {n8nResult.report.unsupported_nodes.length > 0 && (
+                                                <p className="text-[11px] text-zinc-400">
+                                                    Unsupported:{' '}
+                                                    {n8nResult.report.unsupported_nodes.slice(0, 6).join(', ')}
+                                                    {n8nResult.report.unsupported_nodes.length > 6 ? '…' : ''}
+                                                </p>
+                                            )}
                                             {n8nResult.report.semantic_differences.map((diff) => (
                                                 <p key={diff} className="text-[11px] text-amber-300">
                                                     ⚠ {diff}
@@ -264,9 +292,9 @@ export default function WorkflowsIndex({ workflows, canCreate, canDelete }: Work
                                             {n8nResult.workflow_id && (
                                                 <Link
                                                     href={`/workflows/${n8nResult.workflow_id}`}
-                                                    className="mt-1 inline-block text-emerald-400 hover:underline"
+                                                    className="mt-1 inline-block font-medium text-emerald-400 hover:underline"
                                                 >
-                                                    Open Imported Draft #{n8nResult.workflow_id} →
+                                                    Open Imported Draft #{n8nResult.workflow_id} in Studio →
                                                 </Link>
                                             )}
                                         </div>

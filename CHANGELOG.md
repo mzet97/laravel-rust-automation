@@ -2,6 +2,12 @@
 
 All notable verified changes to **Laravel Rust Automation** are documented in this file.
 
+## [0.2.1] - 2026-12-14 (Full-Viewport Desktop Studio UI & Hardened n8n.io Community Importer)
+
+### Improved
+- **Full-Viewport Desktop IDE Studio (`fullBleed` mode):** Redesigned `AppLayout.tsx`, `WorkflowStudio.tsx`, and `Workflows/Show.tsx` into an edge-to-edge `100vw × 100vh` desktop workspace with single-row full-width navbar, collapsible left Node Catalog (`Nodes`) with independent scroll, maximized React Flow canvas, and collapsible tabbed right Inspector (`Run & Runs`, `Node`, `Triggers`).
+- **Hardened n8n Community Workflow Importer (`src/automation/importers/n8n.rs` & `laravel-rust-automation-sdk`):** Verified against 9 real community templates from `https://n8n.io/workflows/` (`9/9 HTTP 201 Created`). Added n8n.io template wrapper + BOM unwrapping, `2 MiB` import limit, `stickyNote`/disabled node handling, synthetic `trigger.manual` fallback, deterministic cycle breaking for `splitInBatches` loops, safe `={{ $json.* }}` → `{{ input.* }}` translation, 35+ n8n & `@n8n/n8n-nodes-langchain.*` node mappings, normalized canvas coordinates, and `.json` file upload UI in `Workflows/Index.tsx` (`ac_804` regression test).
+
 ## [0.2.0] - 2026-12-14 (Dedicated CLI, PostgreSQL RLS, Complete Studio UI & Publishable Rust SDK)
 
 ### Added

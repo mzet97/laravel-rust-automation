@@ -5,10 +5,11 @@ import type { SharedProps } from '@/types/shared';
 
 interface AppLayoutProps {
     title: string;
+    fullBleed?: boolean;
     children: ReactNode;
 }
 
-export default function AppLayout({ title, children }: AppLayoutProps) {
+export default function AppLayout({ title, fullBleed = false, children }: AppLayoutProps) {
     const { props } = usePage<SharedProps>();
     const [dark, setDark] = useState(true);
 
@@ -41,17 +42,26 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
     const canReadAudit = props.permissions.includes('audit.read');
 
     return (
-        <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-            <header className="border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/90">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-                    <div className="flex items-center gap-6">
+        <div
+            className={
+                fullBleed
+                    ? 'flex h-screen flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100'
+                    : 'min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100'
+            }
+        >
+            <header className="shrink-0 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
+                <div className="flex w-full items-center justify-between gap-4 px-4 py-2">
+                    <div className="flex min-w-0 items-center gap-4">
                         <Link
                             href="/dashboard"
-                            className="text-sm font-semibold tracking-tight text-emerald-600 dark:text-emerald-400"
+                            className="shrink-0 whitespace-nowrap text-sm font-semibold tracking-tight text-emerald-600 dark:text-emerald-400"
                         >
                             {props.name}
                         </Link>
-                        <nav aria-label="Primary" className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <nav
+                            aria-label="Primary"
+                            className="flex items-center gap-3 overflow-x-auto whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-300"
+                        >
                             <Link href="/dashboard" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.dashboard')}
                             </Link>
@@ -95,13 +105,13 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                         </nav>
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs">
+                    <div className="flex shrink-0 items-center gap-2 text-xs">
                         {props.active_tenant && props.organizations.length > 0 && (
                             <select
                                 aria-label="Active organization"
                                 value={props.active_tenant.id}
                                 onChange={(e) => switchOrganization(Number(e.target.value))}
-                                className="rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-950"
+                                className="max-w-48 truncate rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-950"
                             >
                                 {props.organizations.map((org) => (
                                     <option key={org.id} value={org.id}>
@@ -140,27 +150,41 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-6xl px-6 py-8">
-                <div className="mb-6 flex items-baseline justify-between gap-4">
-                    <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                    {props.active_tenant && (
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs text-emerald-600 dark:text-emerald-300">
-                            {props.active_tenant.name} · {props.active_tenant.role}
-                        </span>
+            {fullBleed ? (
+                <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                    {props.status && (
+                        <div
+                            role="status"
+                            className="shrink-0 border-b border-emerald-500/40 bg-emerald-500/10 px-4 py-1.5 text-xs text-emerald-700 dark:text-emerald-300"
+                        >
+                            {props.status}
+                        </div>
                     )}
-                </div>
-
-                {props.status && (
-                    <div
-                        role="status"
-                        className="mb-6 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-700 dark:text-emerald-300"
-                    >
-                        {props.status}
+                    {children}
+                </main>
+            ) : (
+                <main className="mx-auto w-full max-w-[1600px] px-6 py-6">
+                    <div className="mb-6 flex items-baseline justify-between gap-4">
+                        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                        {props.active_tenant && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs text-emerald-600 dark:text-emerald-300">
+                                {props.active_tenant.name} · {props.active_tenant.role}
+                            </span>
+                        )}
                     </div>
-                )}
 
-                {children}
-            </main>
+                    {props.status && (
+                        <div
+                            role="status"
+                            className="mb-6 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+                        >
+                            {props.status}
+                        </div>
+                    )}
+
+                    {children}
+                </main>
+            )}
         </div>
     );
 }

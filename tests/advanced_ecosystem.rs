@@ -331,3 +331,135 @@ async fn ac_803_n8n_importer_generates_conversion_report_strips_credentials_and_
     assert!(!wf.draft_definition_json.contains("Legacy Secret Key"));
     Ok(())
 }
+
+#[laravel::test]
+async fn ac_804_n8n_importer_handles_real_community_patterns_cycles_sticky_notes_langchain_and_wrappers(
+    app: Application,
+) -> laravel::Result<()> {
+    let (owner, org_id) = make_user_and_org("n8n-real@example.com", "Real n8n Org").await?;
+
+    // Mirrors real n8n.io/workflows/ community templates:
+    // - n8n.io API wrapper `{ workflow: { name, workflow: { nodes, connections } } }`
+    // - Sticky Note annotations, negative coordinates, disabled node
+    // - `splitInBatches` cycle back-edge (`Prepare -> Loop Over -> API -> Prepare`)
+    // - LangChain `chatTrigger`, `agent`, `lmChatGoogleGemini`, `vectorStoreQdrant`
+    // - `set` v3.4 assignments with `={{ $json.Query }}` translation
+    let wrapped_community_sample = json!({
+        "workflow": {
+            "name": "Community RAG + SplitInBatches Loop",
+            "workflow": {
+                "nodes": [
+                    {
+                        "name": "Sticky Note",
+                        "type": "n8n-nodes-base.stickyNote",
+                        "position": [-900, -300],
+                        "parameters": { "content": "Readme note" }
+                    },
+                    {
+                        "name": "On Form",
+                        "type": "n8n-nodes-base.formTrigger",
+                        "position": [-600, -100],
+                        "parameters": {}
+                    },
+                    {
+                        "name": "Isolate Query",
+                        "type": "n8n-nodes-base.set",
+                        "position": [-350, -100],
+                        "parameters": {
+                            "assignments": {
+                                "assignments": [
+                                    { "name": "Query", "value": "={{ $json.Query }}" }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "Loop Over",
+                        "type": "n8n-nodes-base.splitInBatches",
+                        "position": [-100, -100],
+                        "parameters": { "batchSize": 5 }
+                    },
+                    {
+                        "name": "AI Agent",
+                        "type": "@n8n/n8n-nodes-langchain.agent",
+                        "position": [160, -100],
+                        "parameters": {}
+                    },
+                    {
+                        "name": "Gemini Model",
+                        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                        "position": [160, 120],
+                        "parameters": {},
+                        "credentials": { "googlePalmApi": { "id": "1", "name": "Gemini Key" } }
+                    },
+                    {
+                        "name": "Prepare Output",
+                        "type": "n8n-nodes-base.code",
+                        "position": [420, -100],
+                        "parameters": { "jsCode": "return items;" }
+                    },
+                    {
+                        "name": "Disabled Legacy",
+                        "type": "n8n-nodes-base.httpRequest",
+                        "disabled": true,
+                        "position": [600, 100],
+                        "parameters": {}
+                    }
+                ],
+                "connections": {
+                    "On Form": {
+                        "main": [[{ "node": "Isolate Query", "type": "main", "index": 0 }]]
+                    },
+                    "Isolate Query": {
+                        "main": [[{ "node": "Loop Over", "type": "main", "index": 0 }]]
+                    },
+                    "Loop Over": {
+                        "main": [[], [{ "node": "AI Agent", "type": "main", "index": 0 }]]
+                    },
+                    "Gemini Model": {
+                        "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+                    },
+                    "AI Agent": {
+                        "main": [[{ "node": "Prepare Output", "type": "main", "index": 0 }]]
+                    },
+                    "Prepare Output": {
+                        "main": [[{ "node": "Loop Over", "type": "main", "index": 0 }]]
+                    }
+                }
+            }
+        }
+    });
+
+    let res = app
+        .post("/workflows/import/n8n")
+        .acting_as(&owner)
+        .with_session(authed_session(org_id))
+        .json(json!({ "n8n_json": wrapped_community_sample.to_string() }))
+        .await;
+    res.assert_status(201);
+    let body = res.json();
+    assert_eq!(body["name"], "Community RAG + SplitInBatches Loop");
+    assert_eq!(body["status"], "draft");
+    assert_eq!(
+        body["report"]["converted_nodes"].as_array().unwrap().len(),
+        6
+    );
+    assert!(
+        body["report"]["semantic_differences"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v.as_str().unwrap_or("").contains("cyclic loop back-edge")),
+        "must report broken splitInBatches loop cycle"
+    );
+
+    let wf_id = body["workflow_id"].as_i64().unwrap();
+    let wf = Workflow::find(wf_id).await?.unwrap();
+    assert!(
+        wf.draft_definition_json.contains("{{ input.Query }}"),
+        "simple $json.Query must translate cleanly to {{ input.Query }}"
+    );
+    assert!(!wf.draft_definition_json.contains("Gemini Key"));
+
+    Ok(())
+}

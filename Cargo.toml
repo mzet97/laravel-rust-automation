@@ -4,7 +4,7 @@ resolver = "3"
 
 [package]
 name = "laravel-rust-automation"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Open-source (MIT) automation, workflow execution, integration, and AI agent orchestration platform built on Laravel for Rust."
@@ -47,7 +47,7 @@ cronexpr = "1.7"
 hex = "0.4"
 hmac = "0.13"
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "opentelemetry"] }
-laravel-rust-automation-sdk = { path = "crates/laravel-rust-automation-sdk", version = "0.2.0" }
+laravel-rust-automation-sdk = { path = "crates/laravel-rust-automation-sdk", version = "0.2.1" }
 mimalloc = "0.1"
 redis = { version = "1.8", features = ["tokio-comp"] }
 regex = "1.13"
