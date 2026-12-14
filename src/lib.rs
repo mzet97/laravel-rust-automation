@@ -12,3 +12,4 @@ pub mod testing;
 pub mod workflows;
 
 pub use app::{configure, create};
+pub use laravel_rust_automation_sdk as automation_sdk;

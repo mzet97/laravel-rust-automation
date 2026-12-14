@@ -1,4 +1,5 @@
-use laravel::http::StatusCode;
+use laravel::http::{Request, StatusCode};
+use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -19,6 +20,7 @@ pub struct ApprovalDecisionInput {
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     session: Session,
+    request: Request,
 ) -> laravel::Result<Response> {
     let ctx = TenantContext::from_session(&user, &session).await?;
     ctx.authorize(Permission::ExecutionsRead)?;
@@ -30,7 +32,18 @@ pub async fn index(
         .get()
         .await?;
 
-    Ok(Response::new(Json(json!({ "data": approvals }))))
+    if request.expects_json() && request.header("x-inertia").is_none() {
+        return Ok(Response::new(Json(json!({ "data": approvals }))));
+    }
+
+    let page = inertia::render(
+        "Approvals/Index",
+        props! {
+            "approvals" => approvals,
+            "canDecide" => ctx.allows(Permission::WorkflowsExecute),
+        },
+    );
+    Ok(Response::new(page))
 }
 
 pub async fn decide(

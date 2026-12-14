@@ -1,22 +1,27 @@
-//! Native `automation:*` CLI commands built on `laravel::console` (`FR-507`).
+//! Native CLI commands built on `laravel::console` (`Master Prompt §20`, `FR-507`).
+//!
+//! Exposes both short ergonomic `automation` CLI commands (`setup`, `doctor`, `version`,
+//! `backup`, `make:node`, `make:trigger`, `make:integration`, `make:workflow`,
+//! `workflow:validate`, `workflow:export`, `workflow:import`, `workflow:execute`,
+//! `credentials:rotate`) and namespaced `automation:*` aliases.
 
 use std::path::PathBuf;
+use std::process::Command;
 
 use laravel::console::{Console, command};
 use laravel::db;
 use serde_json::Value;
 
 use crate::actions::workflows::{
-    ExecuteOutcome, ImportOutcome, execute_workflow, export_workflow, import_workflow,
+    ExecuteOutcome, ImportOutcome, default_draft_definition, execute_workflow, export_workflow,
+    import_workflow,
 };
 use crate::automation::graph::WorkflowDefinition;
 use crate::automation::graph::validator::validate_graph;
 use crate::automation::runtime::NodeRegistry;
-use crate::support::vault;
+use crate::support::{rls, vault};
 
-/// Show Laravel Rust Automation version, license, and registered node count.
-#[command("automation:version")]
-pub async fn version(console: &mut Console) -> laravel::Result<()> {
+async fn run_version(console: &mut Console) -> laravel::Result<()> {
     let count = NodeRegistry::with_builtin_nodes().catalog().len();
     console.info(format!(
         "Laravel Rust Automation v{} (MIT) — {} registered node(s)",
@@ -26,14 +31,18 @@ pub async fn version(console: &mut Console) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Run environment, database, encryption key, SSRF, and node catalog diagnostics.
-#[command("automation:doctor")]
-pub async fn doctor(console: &mut Console) -> laravel::Result<()> {
+async fn run_doctor(console: &mut Console) -> laravel::Result<()> {
     let row = db::query!("SELECT 1 AS ok").select_one().await?;
     if row.is_none() {
         return Err(laravel::Error::msg("PostgreSQL connectivity check failed"));
     }
     console.success("PostgreSQL connectivity: OK");
+
+    let rls_count = rls::count_rls_protected_tables().await.unwrap_or(0);
+    console.info(format!(
+        "PostgreSQL Row-Level Security (RLS) forced tables: {rls_count}/{}",
+        rls::TENANT_RLS_TABLE_COUNT
+    ));
 
     let probe = laravel::crypt::encrypt_string("automation-doctor-probe")
         .and_then(|c| laravel::crypt::decrypt_string(&c))
@@ -55,6 +64,51 @@ pub async fn doctor(console: &mut Console) -> laravel::Result<()> {
     let nodes = NodeRegistry::with_builtin_nodes().catalog();
     console.success(format!("Registered automation nodes: {}", nodes.len()));
     Ok(())
+}
+
+/// Show Laravel Rust Automation version, license, and registered node count.
+#[command("version")]
+pub async fn cli_version(console: &mut Console) -> laravel::Result<()> {
+    run_version(console).await
+}
+
+/// Show Laravel Rust Automation version, license, and registered node count.
+#[command("automation:version")]
+pub async fn version(console: &mut Console) -> laravel::Result<()> {
+    run_version(console).await
+}
+
+/// Verify and bootstrap environment configuration, database connectivity, APP_KEY, and RLS readiness.
+#[command("setup")]
+pub async fn cli_setup(console: &mut Console) -> laravel::Result<()> {
+    console.info("Running Laravel Rust Automation environment setup checks...");
+    run_doctor(console).await?;
+    let rls_count = rls::count_rls_protected_tables().await.unwrap_or(0);
+    if rls_count < rls::TENANT_RLS_TABLE_COUNT as i64 {
+        console
+            .warn("PostgreSQL RLS migration not yet applied — run `automation migrate --force`.");
+    } else {
+        console.success("Setup verified: database, encryption vault, SSRF guard, and PostgreSQL RLS are active.");
+    }
+    Ok(())
+}
+
+/// Run environment, database, RLS, encryption key, SSRF, and node catalog diagnostics.
+#[command("doctor")]
+pub async fn cli_doctor(console: &mut Console) -> laravel::Result<()> {
+    run_doctor(console).await
+}
+
+/// Run environment, database, RLS, encryption key, SSRF, and node catalog diagnostics.
+#[command("automation:doctor")]
+pub async fn doctor(console: &mut Console) -> laravel::Result<()> {
+    run_doctor(console).await
+}
+
+/// Validate a declarative workflow JSON file against the strict DAG validator.
+#[command("workflow:validate")]
+pub async fn cli_workflow_validate(file: PathBuf, console: &mut Console) -> laravel::Result<()> {
+    workflow_validate(file, console).await
 }
 
 /// Validate a declarative workflow JSON file against the strict DAG validator.
@@ -96,6 +150,17 @@ pub async fn workflow_validate(
 }
 
 /// Export a workflow as a secret-free versioned JSON bundle.
+#[command("workflow:export")]
+pub async fn cli_workflow_export(
+    organization_id: i64,
+    workflow_id: i64,
+    #[arg(long)] output: Option<PathBuf>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    workflow_export(organization_id, workflow_id, output, console).await
+}
+
+/// Export a workflow as a secret-free versioned JSON bundle.
 #[command("automation:workflow-export")]
 pub async fn workflow_export(
     /// Organization ID owning the workflow.
@@ -121,6 +186,17 @@ pub async fn workflow_export(
         console.line(serialized);
     }
     Ok(())
+}
+
+/// Import a workflow JSON bundle as a validated draft (never auto-published).
+#[command("workflow:import")]
+pub async fn cli_workflow_import(
+    organization_id: i64,
+    actor_user_id: i64,
+    file: PathBuf,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    workflow_import(organization_id, actor_user_id, file, console).await
 }
 
 /// Import a workflow JSON bundle as a validated draft (never auto-published).
@@ -156,6 +232,18 @@ pub async fn workflow_import(
 }
 
 /// Dispatch an execution of a published workflow from the CLI.
+#[command("workflow:execute")]
+pub async fn cli_workflow_execute(
+    organization_id: i64,
+    workflow_id: i64,
+    actor_user_id: i64,
+    #[arg(long, default_value = "{}")] input: String,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    workflow_execute(organization_id, workflow_id, actor_user_id, input, console).await
+}
+
+/// Dispatch an execution of a published workflow from the CLI.
 #[command("automation:workflow-execute")]
 pub async fn workflow_execute(
     /// Organization ID owning the workflow.
@@ -188,6 +276,25 @@ pub async fn workflow_execute(
 }
 
 /// Rotate an organization's vaulted credential to a new encrypted version.
+#[command("credentials:rotate")]
+pub async fn cli_credentials_rotate(
+    organization_id: i64,
+    credential_id: i64,
+    actor_user_id: i64,
+    #[arg(long)] secret: String,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    credentials_rotate(
+        organization_id,
+        credential_id,
+        actor_user_id,
+        secret,
+        console,
+    )
+    .await
+}
+
+/// Rotate an organization's vaulted credential to a new encrypted version.
 #[command("automation:credentials-rotate")]
 pub async fn credentials_rotate(
     /// Organization ID owning the credential.
@@ -213,6 +320,16 @@ pub async fn credentials_rotate(
         cred.id, cred.name, cred.current_version
     ));
     Ok(())
+}
+
+/// Scaffold a custom Rust `AutomationNode` implementation.
+#[command("make:node")]
+pub async fn cli_make_node(
+    name: String,
+    #[arg(long)] output: Option<PathBuf>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    make_node(name, output, console).await
 }
 
 /// Scaffold a custom Rust `AutomationNode` implementation.
@@ -276,6 +393,16 @@ impl AutomationNode for {clean} {{
 }
 
 /// Scaffold a custom Rust trigger `AutomationNode` implementation.
+#[command("make:trigger")]
+pub async fn cli_make_trigger(
+    name: String,
+    #[arg(long)] output: Option<PathBuf>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    make_trigger(name, output, console).await
+}
+
+/// Scaffold a custom Rust trigger `AutomationNode` implementation.
 #[command("automation:make-trigger")]
 pub async fn make_trigger(
     /// PascalCase trigger struct name, e.g. `OrderPaidTrigger`.
@@ -331,6 +458,162 @@ impl AutomationNode for {clean} {{
     } else {
         console.line(code);
     }
+    Ok(())
+}
+
+/// Scaffold an SSRF-protected external API integration node.
+#[command("make:integration")]
+pub async fn cli_make_integration(
+    /// PascalCase integration struct name, e.g. `StripeChargeNode`.
+    name: String,
+    /// Optional output file path (prints to stdout if omitted).
+    #[arg(long)]
+    output: Option<PathBuf>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let clean = sanitize_ident(&name);
+    let integration_id = format!("integration.{}", to_snake(&clean));
+    let code = format!(
+        r#"use std::time::Duration;
+use app::automation::sdk::prelude::*;
+use app::automation::security::ssrf;
+use app::support::vault;
+use serde_json::{{Value, json}};
+
+pub struct {clean};
+
+impl AutomationNode for {clean} {{
+    fn descriptor(&self) -> NodeDescriptor {{
+        NodeDescriptor {{
+            id: "{integration_id}".into(),
+            name: "{clean}".into(),
+            category: "integration".into(),
+            description: "SSRF-protected external API integration using vaulted credentials.".into(),
+            version: 1,
+            input_ports: vec![PortDescriptor::new("input", "Input")],
+            output_ports: vec![PortDescriptor::new("output", "Output")],
+            config_schema: json!({{
+                "type": "object",
+                "required": ["url"],
+                "properties": {{ "url": {{ "type": "string" }} }}
+            }}),
+            side_effect: SideEffectClass::MutatingExternal,
+            default_retry: RetryPolicy {{ max_attempts: 3, backoff_seconds: vec![5, 15] }},
+            default_timeout_seconds: 15,
+        }}
+    }}
+
+    fn execute<'a>(
+        &'a self,
+        ctx: &'a NodeExecutionContext,
+        config: Value,
+        _input: Value,
+    ) -> NodeFuture<'a> {{
+        Box::pin(async move {{
+            let resolved = resolve_value(&config, &ctx.scope)
+                .map_err(|e| NodeExecError::Fatal(e.to_string()))?;
+            let url = resolved.get("url").and_then(Value::as_str)
+                .ok_or_else(|| NodeExecError::Fatal("`url` is required".into()))?;
+            let cred_id = ctx.credential_id
+                .ok_or_else(|| NodeExecError::Fatal("vaulted credential_id required".into()))?;
+            let secret = vault::decrypt_for_organization(ctx.organization_id, cred_id)
+                .await
+                .map_err(|e| NodeExecError::Fatal(e.to_string()))?
+                .ok_or_else(|| NodeExecError::Fatal("credential not found or revoked".into()))?;
+
+            let allowlist = ssrf::allowlist_from_env();
+            let client = ssrf::build_pinned_client(url, Duration::from_secs(15), &allowlist)
+                .await
+                .map_err(|e| NodeExecError::Fatal(e.to_string()))?;
+            let resp = client
+                .get(url)
+                .header("Authorization", format!("Bearer {{}}", secret.expose()))
+                .await
+                .map_err(|e| NodeExecError::Retryable(e.to_string()))?;
+            Ok(NodeOutput::primary(json!({{ "status": resp.status().as_u16() }})))
+        }})
+    }}
+}}
+"#
+    );
+
+    if let Some(path) = output {
+        std::fs::write(&path, &code)?;
+        console.success(format!(
+            "Scaffolded integration `{clean}` at {}",
+            path.display()
+        ));
+    } else {
+        console.line(code);
+    }
+    Ok(())
+}
+
+/// Scaffold a valid declarative v1 workflow JSON bundle.
+#[command("make:workflow")]
+pub async fn cli_make_workflow(
+    /// Workflow name, e.g. `CustomerOnboarding`.
+    name: String,
+    /// Optional output file path (prints to stdout if omitted).
+    #[arg(long)]
+    output: Option<PathBuf>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let bundle = crate::actions::workflows::WorkflowExportBundle {
+        format_version: 1,
+        name: name.trim().to_string(),
+        description: Some("Declarative Laravel Rust Automation workflow v1.".into()),
+        definition: default_draft_definition(),
+    };
+    let json = serde_json::to_string_pretty(&bundle)?;
+    if let Some(path) = output {
+        std::fs::write(&path, &json)?;
+        console.success(format!(
+            "Scaffolded workflow `{name}` at {}",
+            path.display()
+        ));
+    } else {
+        console.line(json);
+    }
+    Ok(())
+}
+
+/// Create a consistent PostgreSQL backup dump using `pg_dump` (fails honestly if `pg_dump` is unavailable).
+#[command("backup")]
+pub async fn cli_backup(
+    /// Output `.dump` path.
+    #[arg(long, default_value = "automation_backup.dump")]
+    output: PathBuf,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let db_url = std::env::var("DATABASE_URL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            "postgres://automation:automation@127.0.0.1:5439/laravel_rust_automation".into()
+        });
+
+    let status = Command::new("pg_dump")
+        .args(["--format=custom", "--no-owner", "--file"])
+        .arg(&output)
+        .arg(&db_url)
+        .status()
+        .map_err(|e| {
+            laravel::Error::msg(format!(
+                "failed to invoke `pg_dump` (ensure PostgreSQL client tools are installed on PATH): {e}"
+            ))
+        })?;
+
+    if !status.success() {
+        return Err(laravel::Error::msg(format!(
+            "`pg_dump` exited with status {status}"
+        )));
+    }
+
+    console.success(format!(
+        "PostgreSQL backup written to {} (remember to back up APP_KEY separately).",
+        output.display()
+    ));
     Ok(())
 }
 

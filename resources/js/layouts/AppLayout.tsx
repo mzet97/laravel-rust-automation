@@ -51,7 +51,7 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                         >
                             {props.name}
                         </Link>
-                        <nav aria-label="Primary" className="flex items-center gap-4 text-sm">
+                        <nav aria-label="Primary" className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
                             <Link href="/dashboard" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.dashboard')}
                             </Link>
@@ -64,6 +64,12 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                             <Link href="/executions" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.executions')}
                             </Link>
+                            <Link href="/approvals" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.approvals')}
+                            </Link>
+                            <Link href="/integrations" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.integrations')}
+                            </Link>
                             <Link href="/organizations" className="hover:text-emerald-500">
                                 {translate(props.locale, 'nav.organizations')}
                             </Link>
@@ -75,6 +81,17 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                                     {translate(props.locale, 'nav.audit')}
                                 </Link>
                             )}
+                            {canReadAudit && (
+                                <Link href="/admin/health" className="hover:text-emerald-500">
+                                    {translate(props.locale, 'nav.admin_health')}
+                                </Link>
+                            )}
+                            <Link href="/docs" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.docs')}
+                            </Link>
+                            <Link href="/settings" className="hover:text-emerald-500">
+                                {translate(props.locale, 'nav.settings')}
+                            </Link>
                         </nav>
                     </div>
 

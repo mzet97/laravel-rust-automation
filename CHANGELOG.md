@@ -2,6 +2,14 @@
 
 All notable verified changes to **Laravel Rust Automation** are documented in this file.
 
+## [0.2.0] - 2026-12-14 (Dedicated CLI, PostgreSQL RLS, Complete Studio UI & Publishable Rust SDK)
+
+### Added
+- **Dedicated `automation` CLI Binary (`src/bin/automation.rs`)**: Ships alongside `laravel-rust-automation` in `crates.io`, Docker/GHCR, and Linux/macOS/Windows GitHub Release archives, exposing all 17 commands (`setup`, `doctor`, `migrate`, `serve`, `worker`, `scheduler`, `make:node`, `make:trigger`, `make:integration`, `make:workflow`, `workflow:validate`, `workflow:import`, `workflow:export`, `workflow:execute`, `credentials:rotate`, `backup`, `version`).
+- **PostgreSQL Row-Level Security (RLS) Defense-in-Depth**: Forward migration `0001_01_01_000011_enable_postgresql_rls` enables and forces RLS on all 14 tenant-owned tables with a non-bypassrls `automation_tenant_guard` role and connection-pool-safe + nested-savepoint-safe `SET LOCAL` transaction helper (`src/support/rls.rs`, verified by `tests/postgresql_rls.rs`).
+- **Complete Platform UI**: Added Human-in-the-Loop Approvals (`/approvals`), Integrations & Node Catalog (`/integrations`), Workspace & Security Settings (`/settings`), Owner/Admin System Health & Telemetry (`/admin/health`), Platform Documentation (`/docs`), Triggers Panel (HMAC Webhooks with one-time secret reveal, Cron Schedules, Domain Events) inside `Workflows/Show`, and AI Workflow Builder + n8n Conversion Report Importer panels inside `Workflows/Index` (`tests/ui_pages.rs` + live Playwright E2E).
+- **Publishable Framework-Agnostic SDK Crate (`crates/laravel-rust-automation-sdk`)**: Zero-framework-dependency MIT Rust SDK (`laravel-rust-automation-sdk v0.2.0`) enabling direct in-process embedding in **Laravel Rust SaaS Kit** (`laravel-rust 0.1+`) or any Rust backend with zero `laravel-rust` version conflicts.
+
 ## [0.1.0] - 2026-12-13 (M0–M9 Complete & Verified)
 
 ### Added

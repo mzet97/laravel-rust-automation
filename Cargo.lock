@@ -1723,13 +1723,14 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-automation"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64",
  "cronexpr",
  "hex",
  "hmac",
  "laravel-rust",
+ "laravel-rust-automation-sdk",
  "mimalloc",
  "redis",
  "regex",
@@ -1742,6 +1743,16 @@ dependencies = [
  "tokio-postgres",
  "totp-rs",
  "tracing",
+]
+
+[[package]]
+name = "laravel-rust-automation-sdk"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]

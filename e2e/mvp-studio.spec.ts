@@ -93,4 +93,21 @@ test('M3 Mandatory MVP browser flow: register -> MFA -> org -> Studio -> templat
     await page.click('button:has-text("Validate & Import Draft")');
     await expect(page).toHaveURL(/\/workflows\/\d+$/);
     await expect(page.getByRole('status')).toContainText('Workflow imported as draft.');
+
+    // 9. Verify all additional platform pages render live with real backend data
+    await page.goto('/approvals');
+    await expect(page.getByRole('heading', { name: 'Human-in-the-Loop Approvals' })).toBeVisible();
+
+    await page.goto('/integrations');
+    await expect(page.getByRole('heading', { name: 'Integrations & Node Catalog' })).toBeVisible();
+
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Workspace & Security Settings' })).toBeVisible();
+
+    await page.goto('/admin/health');
+    await expect(page.getByRole('heading', { name: 'Administration & System Health' })).toBeVisible();
+    await expect(page.getByText('14 / 14')).toBeVisible();
+
+    await page.goto('/docs');
+    await expect(page.getByRole('heading', { name: 'Platform Documentation' })).toBeVisible();
 });

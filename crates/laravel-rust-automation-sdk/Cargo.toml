@@ -1,0 +1,20 @@
+[package]
+name = "laravel-rust-automation-sdk"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Framework-agnostic Rust SDK for embedding Laravel Rust Automation workflows, DAG validation, safe expressions, custom nodes, RBAC, and in-process domain actions into any Rust or Laravel for Rust application."
+license = "MIT"
+repository = "https://github.com/mzet97/laravel-rust-automation"
+documentation = "https://docs.rs/laravel-rust-automation-sdk"
+readme = "README.md"
+keywords = ["automation", "workflows", "sdk", "dag", "laravel"]
+categories = ["development-tools", "web-programming"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

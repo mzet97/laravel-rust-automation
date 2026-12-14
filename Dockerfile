@@ -13,11 +13,12 @@ FROM rust:1.100-slim-bookworm AS rust-builder
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY Cargo.toml Cargo.lock build.rs ./
+COPY crates/ crates/
 COPY src/ src/
 COPY database/ database/
 COPY resources/views/ resources/views/
 COPY --from=frontend-builder /app/public/build public/build
-RUN cargo build --release --locked --bin laravel-rust-automation
+RUN cargo build --release --locked --bin laravel-rust-automation --bin automation
 
 # Stage 3: Minimal non-root runtime image (no Node.js, no Rust toolchain)
 FROM debian:bookworm-slim AS runtime
@@ -27,6 +28,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin automation
 
 COPY --from=rust-builder --chown=10001:10001 /app/target/release/laravel-rust-automation /usr/local/bin/laravel-rust-automation
+COPY --from=rust-builder --chown=10001:10001 /app/target/release/automation /usr/local/bin/automation
 COPY --from=frontend-builder --chown=10001:10001 /app/public /app/public
 COPY --chown=10001:10001 resources/views /app/resources/views
 

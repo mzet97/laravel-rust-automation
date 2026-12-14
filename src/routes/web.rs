@@ -3,11 +3,11 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    ai_workflows, audit_logs, auth, credential_rotations, credentials, dashboard,
-    execution_cancellations, health, human_approvals, mfa, n8n_imports, organization_invitations,
-    organization_members, organization_switches, organizations, preferences, templates, welcome,
-    workflow_executions, workflow_exports, workflow_imports, workflow_publications,
-    workflow_triggers, workflow_validations, workflows,
+    admin_health, ai_workflows, audit_logs, auth, credential_rotations, credentials, dashboard,
+    docs, execution_cancellations, health, human_approvals, integrations, mfa, n8n_imports,
+    organization_invitations, organization_members, organization_switches, organizations,
+    preferences, settings, templates, welcome, workflow_executions, workflow_exports,
+    workflow_imports, workflow_publications, workflow_triggers, workflow_validations, workflows,
 };
 use crate::http::middleware::throttle_mfa;
 
@@ -131,6 +131,11 @@ pub fn routes(route: &mut Router) {
             "/approvals/{approval_id}/decisions",
             human_approvals::decide,
         );
+
+        route.get("/integrations", integrations::index);
+        route.get("/settings", settings::index);
+        route.get("/admin/health", admin_health::show);
+        route.get("/docs", docs::index);
 
         route.get("/templates", templates::index);
         route.post("/templates/{slug}/install", templates::store);

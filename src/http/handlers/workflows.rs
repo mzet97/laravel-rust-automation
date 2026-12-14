@@ -4,7 +4,8 @@ use laravel::prelude::*;
 
 use crate::automation::runtime::NodeRegistry;
 use crate::models::{
-    Credential, NodeExecution, User, Workflow, WorkflowExecution, WorkflowVersion,
+    Credential, DomainEventSubscription, NodeExecution, User, WebhookEndpoint, Workflow,
+    WorkflowExecution, WorkflowSchedule, WorkflowVersion,
 };
 use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
@@ -93,7 +94,7 @@ pub async fn show(
         laravel::abort!(404);
     };
 
-    let (versions, executions, credentials) = tokio::try_join!(
+    let (versions, executions, credentials, webhooks, schedules, domain_events) = tokio::try_join!(
         WorkflowVersion::query()
             .filter(
                 WorkflowVersion::organization_id.eq(ctx.organization.id)
@@ -115,6 +116,27 @@ pub async fn show(
                     & Credential::revoked_at.is_null(),
             )
             .order_by(Credential::name.asc())
+            .get(),
+        WebhookEndpoint::query()
+            .filter(
+                WebhookEndpoint::organization_id.eq(ctx.organization.id)
+                    & WebhookEndpoint::workflow_id.eq(workflow.id),
+            )
+            .order_by(WebhookEndpoint::id.desc())
+            .get(),
+        WorkflowSchedule::query()
+            .filter(
+                WorkflowSchedule::organization_id.eq(ctx.organization.id)
+                    & WorkflowSchedule::workflow_id.eq(workflow.id),
+            )
+            .order_by(WorkflowSchedule::id.desc())
+            .get(),
+        DomainEventSubscription::query()
+            .filter(
+                DomainEventSubscription::organization_id.eq(ctx.organization.id)
+                    & DomainEventSubscription::workflow_id.eq(workflow.id),
+            )
+            .order_by(DomainEventSubscription::id.desc())
             .get(),
     )?;
 
@@ -148,6 +170,9 @@ pub async fn show(
             "latestNodeExecutions" => latest_node_executions,
             "credentials" => credential_summaries,
             "nodeCatalog" => catalog,
+            "webhooks" => webhooks,
+            "schedules" => schedules,
+            "domainEvents" => domain_events,
             "canUpdate" => ctx.allows(Permission::WorkflowsUpdate),
             "canPublish" => ctx.allows(Permission::WorkflowsPublish),
             "canExecute" => ctx.allows(Permission::WorkflowsExecute),
